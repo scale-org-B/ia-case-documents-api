@@ -1,0 +1,1282 @@
+package uk.gov.hmcts.reform.iacasedocumentsapi.domain.utils;
+
+
+import org.hamcrest.MatcherAssert;
+import org.hamcrest.collection.IsIterableContainingInOrder;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.Mock;
+import org.mockito.Mockito;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.RequiredFieldMissingException;
+
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumAppealType;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCase;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.DetentionFacility;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.Direction;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.DirectionTag;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.DocumentTag;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.DocumentWithMetadata;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.DynamicList;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.HearingCentre;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.Parties;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.RemissionDecision;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.RemissionType;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.Value;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.ccd.field.AddressUk;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.ccd.field.Document;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.ccd.field.IdValue;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.ccd.field.JourneyType;
+import uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.ccd.field.YesOrNo;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumAppealType.EA;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumAppealType.EU;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumAppealType.HU;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.ADDENDUM_EVIDENCE_DOCUMENTS;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.LETTER_NOTIFICATION_DOCUMENTS;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.OUT_OF_TIME_DECISION_DOCUMENT;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.AMOUNT_REMITTED;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.APPEAL_TYPE;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.APPELLANT_HAS_FIXED_ADDRESS;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.APPELLANT_HAS_FIXED_ADDRESS_ADMIN_J;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.APPELLANT_IN_DETENTION;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.CMR_HEARING_CHANNEL;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.CMR_IS_REMOTE_HEARING;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.DETENTION_FACILITY;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.DIRECTIONS;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.DIRECTION_EDIT_DATE_DUE;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.DIRECTION_EDIT_EXPLANATION;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.DIRECTION_EDIT_PARTIES;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.FEE_AMOUNT_GBP;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.HEARING_CHANNEL;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.IS_ACCELERATED_DETAINED_APPEAL;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.IS_ADMIN;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.IS_DECISION_WITHOUT_HEARING;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.IS_REMOTE_HEARING;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.IS_VIRTUAL_HEARING;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.LIST_CASE_HEARING_CENTRE;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.LATE_REMISSION_TYPE;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.REMISSION_DECISION;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.REMISSION_TYPE;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.AsylumCaseDefinition.SUBMISSION_OUT_OF_TIME;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.RemissionType.HO_WAIVER_REMISSION;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.RemissionType.NO_REMISSION;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.ccd.field.YesOrNo.NO;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.entities.ccd.field.YesOrNo.YES;
+import static uk.gov.hmcts.reform.iacasedocumentsapi.domain.utils.AsylumCaseUtils.*;
+
+
+@MockitoSettings(strictness = Strictness.LENIENT)
+@ExtendWith(MockitoExtension.class)
+@SuppressWarnings("unchecked")
+public class AsylumCaseUtilsTest {
+
+    @Mock
+    private AsylumCase asylumCase;
+    @Mock
+    private Document document;
+    @Mock
+    private AddressUk address;
+    @Mock
+    private DynamicList hearingChannelDynamicList;
+    @Mock
+    private Value hearingChannelValue;
+    private final String directionExplanation = "some explanation";
+    private final Parties directionParties = Parties.APPELLANT;
+    private final String directionDateDue = "2023-06-16";
+    private final String directionDateSent = "2023-06-02";
+    private final String directionUniqueId = "95e90870-2429-4660-b9c2-4111aff37304";
+    private final String directionType = "someDirectionType";
+    private final IdValue<Direction> requestCaseBuildingDirection = new IdValue<>(
+            "1",
+            new Direction(
+                    directionExplanation,
+                    directionParties,
+                    directionDateDue,
+                    directionDateSent,
+                    DirectionTag.REQUEST_CASE_BUILDING,
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    directionUniqueId,
+                    directionType
+            )
+    );
+
+    private final IdValue<Direction> caseEditDirection = new IdValue<>(
+            "2",
+            new Direction(
+                    directionExplanation,
+                    directionParties,
+                    directionDateDue,
+                    directionDateSent,
+                    DirectionTag.CASE_EDIT,
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    directionUniqueId,
+                    directionType
+            )
+    );
+
+    private final IdValue<Direction> adaListCaseDirection = new IdValue<>(
+            "3",
+            new Direction(
+                    directionExplanation,
+                    directionParties,
+                    directionDateDue,
+                    directionDateSent,
+                    DirectionTag.ADA_LIST_CASE,
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    directionUniqueId,
+                    directionType
+            )
+    );
+
+    private final String legalOfficerAddendumUploadedByLabel = "TCW";
+    private final String legalOfficerAddendumUploadSuppliedByLabel = "The respondent";
+    private final IdValue<DocumentWithMetadata> addendumOne = new IdValue<>(
+            "1",
+            new DocumentWithMetadata(
+                    document,
+                    "Some description",
+                    "2018-12-25", DocumentTag.ADDENDUM_EVIDENCE,
+                    legalOfficerAddendumUploadSuppliedByLabel,
+                    legalOfficerAddendumUploadedByLabel
+            )
+    );
+
+    private final IdValue<DocumentWithMetadata> addendumTwo = new IdValue<>(
+            "2",
+            new DocumentWithMetadata(
+                    document,
+                    "Some description",
+                    "2018-12-26", DocumentTag.ADDENDUM_EVIDENCE,
+                    legalOfficerAddendumUploadSuppliedByLabel,
+                    legalOfficerAddendumUploadedByLabel
+            )
+    );
+
+    @ParameterizedTest
+    @EnumSource(value = YesOrNo.class)
+    void should_return_correct_value_for_isAda(YesOrNo yesOrNo) {
+        when(asylumCase.read(IS_ACCELERATED_DETAINED_APPEAL, YesOrNo.class)).thenReturn(Optional.of(yesOrNo));
+
+        if (yesOrNo.equals(YES)) {
+            assertTrue(AsylumCaseUtils.isAcceleratedDetainedAppeal(asylumCase));
+        } else {
+            assertFalse(AsylumCaseUtils.isAcceleratedDetainedAppeal(asylumCase));
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = YesOrNo.class)
+    void should_return_correct_value_for_is_detained(YesOrNo yesOrNo) {
+        when(asylumCase.read(APPELLANT_IN_DETENTION, YesOrNo.class)).thenReturn(Optional.of(yesOrNo));
+
+        if (yesOrNo.equals(YES)) {
+            assertTrue(AsylumCaseUtils.isAppellantInDetention(asylumCase));
+        } else {
+            assertFalse(AsylumCaseUtils.isAppellantInDetention(asylumCase));
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = YesOrNo.class)
+    void should_return_correct_value_for_isAdmin(YesOrNo yesOrNo) {
+        when(asylumCase.read(IS_ADMIN, YesOrNo.class)).thenReturn(Optional.of(yesOrNo));
+
+        if (yesOrNo.equals(YES)) {
+            assertTrue(AsylumCaseUtils.isInternalCase(asylumCase));
+        } else {
+            assertFalse(AsylumCaseUtils.isInternalCase(asylumCase));
+        }
+    }
+
+    @Test
+    void should_return_true_for_internal_non_detained_case() {
+        when(asylumCase.read(IS_ADMIN, YesOrNo.class)).thenReturn(Optional.of(YES));
+        when(asylumCase.read(APPELLANT_IN_DETENTION, YesOrNo.class)).thenReturn(Optional.of(NO));
+
+        assertTrue(AsylumCaseUtils.isInternalNonDetainedCase(asylumCase));
+    }
+
+    @Test
+    void should_return_empty_list_when_no_case_directions_present() {
+        when(asylumCase.read(DIRECTIONS)).thenReturn(Optional.empty());
+
+        assertEquals(Collections.emptyList(), AsylumCaseUtils.getCaseDirections(asylumCase));
+    }
+
+    @Test
+    void should_return_empty_list_when_no_directions_found_based_on_direction_tag() {
+        when(asylumCase.read(DIRECTIONS)).thenReturn(Optional.empty());
+
+        assertEquals(Collections.emptyList(), AsylumCaseUtils.getCaseDirectionsBasedOnTag(asylumCase, DirectionTag.REQUEST_CASE_BUILDING));
+    }
+
+    @Test
+    void should_return_direction_list() {
+        List<IdValue<Direction>> directionList = new ArrayList<>();
+        directionList.add(requestCaseBuildingDirection);
+        directionList.add(caseEditDirection);
+        directionList.add(adaListCaseDirection);
+        when(asylumCase.read(DIRECTIONS)).thenReturn(Optional.of(directionList));
+
+        List<IdValue<Direction>> returnedDirectionList = AsylumCaseUtils.getCaseDirections(asylumCase);
+
+        MatcherAssert.assertThat(directionList, IsIterableContainingInOrder.contains(returnedDirectionList.toArray()));
+
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DirectionTag.class, names = {"REQUEST_CASE_BUILDING", "CASE_EDIT", "ADA_LIST_CASE"})
+    void should_return_specific_direction_based_on_tag(DirectionTag directionTag) {
+        List<IdValue<Direction>> directionList = new ArrayList<>();
+        directionList.add(requestCaseBuildingDirection);
+        directionList.add(caseEditDirection);
+        directionList.add(adaListCaseDirection);
+        when(asylumCase.read(DIRECTIONS)).thenReturn(Optional.of(directionList));
+
+        List<Direction> returnedDirection = AsylumCaseUtils.getCaseDirectionsBasedOnTag(asylumCase, directionTag);
+
+        assertEquals(1, returnedDirection.size());
+
+        assertEquals(directionTag, returnedDirection.getFirst().getTag());
+
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AsylumAppealType.class)
+    void should_return_true_if_ea_hu_eu_appeal_type(AsylumAppealType appealType) {
+        when(asylumCase.read(APPEAL_TYPE, AsylumAppealType.class)).thenReturn(Optional.of(appealType));
+        if (List.of(HU, EA, EU).contains(appealType)) {
+            assertTrue(AsylumCaseUtils.isEaHuEuAppeal(asylumCase));
+        } else {
+            assertFalse(AsylumCaseUtils.isEaHuEuAppeal(asylumCase));
+        }
+    }
+
+    @Test
+    void should_throw_for_fee_amount_not_present() {
+        assertThatThrownBy(() -> AsylumCaseUtils.getFeeBeforeRemission(asylumCase))
+                .isExactlyInstanceOf(RequiredFieldMissingException.class)
+                .hasMessage("Fee amount not found");
+    }
+
+    @Test
+    void should_return_fee_amount() {
+        when(asylumCase.read(FEE_AMOUNT_GBP, String.class)).thenReturn(Optional.of("14000"));
+        assertEquals(140, AsylumCaseUtils.getFeeBeforeRemission(asylumCase));
+    }
+
+    @Test
+    void should_throw_for_remission_type_not_present() {
+        assertThatThrownBy(() -> AsylumCaseUtils.getFeeRemission(asylumCase))
+                .isExactlyInstanceOf(RequiredFieldMissingException.class)
+                .hasMessage("Remission type not found");
+    }
+
+    @Test
+    void shouldReturnTrue_whenRemissionDecisionIsApproved() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+        when(asylumCase.read(REMISSION_DECISION, RemissionDecision.class)).thenReturn(Optional.of(RemissionDecision.APPROVED));
+
+        boolean result = AsylumCaseUtils.isRemissionApproved(asylumCase);
+
+        assertThat(result).isTrue();
+    }
+
+    @Test
+    void shouldReturnFalse_whenRemissionDecisionIsRejected() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+        when(asylumCase.read(REMISSION_DECISION, RemissionDecision.class)).thenReturn(Optional.of(RemissionDecision.REJECTED));
+
+        boolean result = AsylumCaseUtils.isRemissionApproved(asylumCase);
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    void shouldReturnFalse_whenRemissionDecisionIsEmpty() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+        when(asylumCase.read(REMISSION_DECISION, RemissionDecision.class)).thenReturn(Optional.empty());
+
+        boolean result = AsylumCaseUtils.isRemissionApproved(asylumCase);
+
+        assertThat(result).isFalse();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = RemissionType.class)
+    void should_return_amount_remitted_from_late_remission_type(RemissionType remissionType) {
+        when(asylumCase.read(LATE_REMISSION_TYPE, RemissionType.class)).thenReturn(Optional.of(remissionType));
+        if (remissionType.equals(NO_REMISSION)) {
+            assertEquals(0, AsylumCaseUtils.getFeeRemission(asylumCase));
+        } else {
+            when(asylumCase.read(AMOUNT_REMITTED, String.class)).thenReturn(Optional.of("8000"));
+            assertEquals(80, AsylumCaseUtils.getFeeRemission(asylumCase));
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = RemissionType.class)
+    void should_return_amount_remitted_from_remission_type(RemissionType remissionType) {
+        when(asylumCase.read(LATE_REMISSION_TYPE, RemissionType.class)).thenReturn(Optional.empty());
+        when(asylumCase.read(REMISSION_TYPE, RemissionType.class)).thenReturn(Optional.of(remissionType));
+        if (remissionType.equals(NO_REMISSION)) {
+            assertEquals(0, AsylumCaseUtils.getFeeRemission(asylumCase));
+        } else {
+            when(asylumCase.read(AMOUNT_REMITTED, String.class)).thenReturn(Optional.of("8000"));
+            assertEquals(80, AsylumCaseUtils.getFeeRemission(asylumCase));
+        }
+    }
+
+    @Test
+    void should_return_no_amount_remitted_for_rejected_remission_decision() {
+        when(asylumCase.read(REMISSION_DECISION, RemissionDecision.class)).thenReturn(Optional.of(RemissionDecision.REJECTED));
+        when(asylumCase.read(REMISSION_TYPE, RemissionType.class)).thenReturn(Optional.of(HO_WAIVER_REMISSION));
+
+        when(asylumCase.read(AMOUNT_REMITTED, String.class)).thenReturn(Optional.of("0"));
+        assertEquals(0, AsylumCaseUtils.getFeeRemission(asylumCase));
+    }
+
+    @Test
+    void should_throw_for_amount_remitted_not_present() {
+        when(asylumCase.read(REMISSION_TYPE, RemissionType.class)).thenReturn(Optional.of(RemissionType.HO_WAIVER_REMISSION));
+        assertThatThrownBy(() -> AsylumCaseUtils.getFeeRemission(asylumCase))
+                .isExactlyInstanceOf(RequiredFieldMissingException.class)
+                .hasMessage("Amount remitted not found");
+    }
+
+    @Test
+    void should_get_addendum_document_when_present() {
+        List<IdValue<DocumentWithMetadata>> addendumDocuments = new ArrayList<>();
+        addendumDocuments.add(addendumOne);
+        when(asylumCase.read(ADDENDUM_EVIDENCE_DOCUMENTS)).thenReturn(Optional.of(addendumDocuments));
+
+        assertEquals(addendumDocuments, AsylumCaseUtils.getAddendumEvidenceDocuments(asylumCase));
+        assertEquals(Optional.of(addendumOne), AsylumCaseUtils.getLatestAddendumEvidenceDocument(asylumCase));
+    }
+
+    @Test
+    void should_get_addendum_documents_when_more_than_one_exists() {
+        List<IdValue<DocumentWithMetadata>> addendumDocuments = new ArrayList<>();
+        addendumDocuments.add(addendumOne);
+        addendumDocuments.add(addendumTwo);
+        when(asylumCase.read(ADDENDUM_EVIDENCE_DOCUMENTS)).thenReturn(Optional.of(addendumDocuments));
+
+        assertEquals(addendumDocuments, AsylumCaseUtils.getAddendumEvidenceDocuments(asylumCase));
+        assertEquals(2, AsylumCaseUtils.getAddendumEvidenceDocuments(asylumCase).size());
+    }
+
+    @Test
+    void should_return_empty_list_when_no_addendum_evidence_documents_present() {
+        when(asylumCase.read(ADDENDUM_EVIDENCE_DOCUMENTS)).thenReturn(Optional.empty());
+
+        assertEquals(Collections.emptyList(), AsylumCaseUtils.getAddendumEvidenceDocuments(asylumCase));
+        assertEquals(Optional.empty(), AsylumCaseUtils.getLatestAddendumEvidenceDocument(asylumCase));
+    }
+
+    @Nested
+    class GetDecisionOfNoticeDocuments {
+
+        @Test
+        void should_get_decision_of_notice_document_when_present() {
+            when(asylumCase.read(OUT_OF_TIME_DECISION_DOCUMENT)).thenReturn(Optional.of(document));
+
+            Optional<Document> result = AsylumCaseUtils.getDecisionOfNoticeDocuments(asylumCase);
+            
+            assertTrue(result.isPresent());
+            assertEquals(document, result.get());
+        }
+
+        @Test
+        void should_return_empty_optional_when_no_decision_of_notice_document_present() {
+            when(asylumCase.read(OUT_OF_TIME_DECISION_DOCUMENT)).thenReturn(Optional.empty());
+
+            Optional<Document> result = AsylumCaseUtils.getDecisionOfNoticeDocuments(asylumCase);
+            
+            assertFalse(result.isPresent());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"LEGAL_REPRESENTATIVE", "RESPONDENT", "APPELLANT", "BOTH", "APPELLANT_AND_RESPONDENT"})
+    void should_return_correct_value_for_is_direction_party_respondent(String party) {
+        when(asylumCase.read(DIRECTION_EDIT_PARTIES, Parties.class)).thenReturn(Optional.of(Parties.valueOf(party)));
+
+        if (party.equals("RESPONDENT")) {
+            assertTrue(AsylumCaseUtils.isDirectionPartyRespondent(asylumCase));
+        } else {
+            assertFalse(AsylumCaseUtils.isDirectionPartyRespondent(asylumCase));
+        }
+    }
+
+    @Test
+    void should_throw_if_direction_edit_date_due_not_present() {
+        when(asylumCase.read(DIRECTION_EDIT_DATE_DUE, String.class)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> AsylumCaseUtils.getDirectionDueDateAndExplanation(asylumCase))
+                .isExactlyInstanceOf(IllegalStateException.class)
+                .hasMessage("Direction edit date due is not present");
+    }
+
+    @Test
+    void should_throw_if_direction_edit_explanation_not_present() {
+        when(asylumCase.read(DIRECTION_EDIT_DATE_DUE, String.class)).thenReturn(Optional.of("2020-12-25"));
+        when(asylumCase.read(DIRECTION_EDIT_EXPLANATION, String.class)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> AsylumCaseUtils.getDirectionDueDateAndExplanation(asylumCase))
+                .isExactlyInstanceOf(IllegalStateException.class)
+                .hasMessage("Direction edit explanation is not present");
+    }
+
+    @Test
+    void should_return_isDecisionWithoutHearingAppeal() {
+        when(asylumCase.read(IS_DECISION_WITHOUT_HEARING, YesOrNo.class)).thenReturn(Optional.of(YES));
+        assertTrue(AsylumCaseUtils.isDecisionWithoutHearingAppeal(asylumCase));
+    }
+
+    @Test
+    void should_return_isRemoteHearing() {
+        when(asylumCase.read(IS_REMOTE_HEARING, YesOrNo.class)).thenReturn(Optional.of(YES));
+        assertTrue(AsylumCaseUtils.isRemoteHearing(asylumCase));
+    }
+
+    @Test
+    void should_return_isRemoteCmrHearing() {
+        when(asylumCase.read(CMR_IS_REMOTE_HEARING, YesOrNo.class)).thenReturn(Optional.of(YES));
+        assertTrue(AsylumCaseUtils.isRemoteCmrHearing(asylumCase));
+    }
+
+    @Test
+    void should_return_isRemoteCmrHearing_false_when_value_is_no() {
+        when(asylumCase.read(CMR_IS_REMOTE_HEARING, YesOrNo.class)).thenReturn(Optional.of(NO));
+        assertFalse(AsylumCaseUtils.isRemoteCmrHearing(asylumCase));
+    }
+
+    @Test
+    void should_return_isRemoteCmrHearing_false_when_missing_in_case_data() {
+        when(asylumCase.read(CMR_IS_REMOTE_HEARING, YesOrNo.class)).thenReturn(Optional.empty());
+        assertFalse(AsylumCaseUtils.isRemoteCmrHearing(asylumCase));
+    }
+
+    @Test
+    void should_return_isVirtualHearing() {
+        when(asylumCase.read(IS_VIRTUAL_HEARING, YesOrNo.class)).thenReturn(Optional.of(YES));
+        assertTrue(AsylumCaseUtils.isVirtualHearing(asylumCase));
+    }
+
+    @Test
+    void should_return_isVirtualHearing_false_when_value_is_no() {
+        when(asylumCase.read(IS_VIRTUAL_HEARING, YesOrNo.class)).thenReturn(Optional.of(NO));
+        assertFalse(AsylumCaseUtils.isVirtualHearing(asylumCase));
+    }
+
+    @Test
+    void should_return_isVirtualHearing_true_when_list_hearing_centre_is_virtual() {
+        when(asylumCase.read(IS_VIRTUAL_HEARING, YesOrNo.class)).thenReturn(Optional.of(NO));
+        when(asylumCase.read(LIST_CASE_HEARING_CENTRE, HearingCentre.class))
+                .thenReturn(Optional.of(HearingCentre.IAC_NATIONAL_VIRTUAL));
+        assertTrue(AsylumCaseUtils.isVirtualHearing(asylumCase));
+    }
+
+    @Test
+    void should_return_isVirtualHearing_false_when_missing_in_case_data() {
+        when(asylumCase.read(IS_VIRTUAL_HEARING, YesOrNo.class)).thenReturn(Optional.empty());
+        assertFalse(AsylumCaseUtils.isVirtualHearing(asylumCase));
+    }
+
+    @Test
+    void should_return_isVirtualHearing_true_when_missing_in_case_data__and_hearing_centre_not_virtual() {
+        when(asylumCase.read(IS_VIRTUAL_HEARING, YesOrNo.class)).thenReturn(Optional.empty());
+        when(asylumCase.read(LIST_CASE_HEARING_CENTRE, HearingCentre.class))
+                .thenReturn(Optional.of(HearingCentre.GLASGOW_TRIBUNAL_CENTRE));
+        assertFalse(AsylumCaseUtils.isVirtualHearing(asylumCase));
+    }
+
+    @Test
+    void should_return_isVirtualHearing_true_when_isVirtualHearing_missing_and_hearing_centre_virtual() {
+        when(asylumCase.read(IS_VIRTUAL_HEARING, YesOrNo.class)).thenReturn(Optional.empty());
+        when(asylumCase.read(LIST_CASE_HEARING_CENTRE, HearingCentre.class))
+                .thenReturn(Optional.of(HearingCentre.IAC_NATIONAL_VIRTUAL));
+        assertTrue(AsylumCaseUtils.isVirtualHearing(asylumCase));
+    }
+
+    @Test
+    void should_return_address_with_all_fields_populated() {
+        when(asylumCase.read(AsylumCaseDefinition.APPELLANT_GIVEN_NAMES, String.class)).thenReturn(Optional.of("Aa"));
+        when(asylumCase.read(AsylumCaseDefinition.APPELLANT_FAMILY_NAME, String.class)).thenReturn(Optional.of("Pp"));
+        when(asylumCase.read(AsylumCaseDefinition.APPELLANT_ADDRESS, AddressUk.class)).thenReturn(Optional.of(address));
+        when(address.getAddressLine1()).thenReturn(Optional.of("Apartment 99"));
+        when(address.getAddressLine1()).thenReturn(Optional.of("Apartment 99"));
+        when(address.getAddressLine2()).thenReturn(Optional.of("Example Road"));
+        when(address.getAddressLine3()).thenReturn(Optional.of("Example County"));
+        when(address.getPostTown()).thenReturn(Optional.of("Example Town"));
+        when(address.getPostCode()).thenReturn(Optional.of("PostCode"));
+
+        List<String> result = AsylumCaseUtils.getAppellantAddressAsList(asylumCase);
+
+        assertEquals(6, result.size());
+        assertEquals("Aa Pp", result.getFirst());
+        assertEquals("Apartment 99", result.get(1));
+        assertEquals("Example Road", result.get(2));
+        assertEquals("Example County", result.get(3));
+        assertEquals("Example Town", result.get(4));
+        assertEquals("PostCode", result.get(5));
+    }
+
+    @Test
+    void should_return_address_with_all_fields_populated_with_trunmcated_very_long_full_name() {
+        when(asylumCase.read(AsylumCaseDefinition.APPELLANT_GIVEN_NAMES, String.class))
+                .thenReturn(Optional.of("VerylongVerylongVerylongVerylongAa"));
+        when(asylumCase.read(AsylumCaseDefinition.APPELLANT_FAMILY_NAME, String.class))
+                .thenReturn(Optional.of("VerylongVerylongVerylongVerylongPp"));
+        when(asylumCase.read(AsylumCaseDefinition.APPELLANT_ADDRESS, AddressUk.class)).thenReturn(Optional.of(address));
+        when(address.getAddressLine1()).thenReturn(Optional.of("Apartment 99"));
+        when(address.getAddressLine1()).thenReturn(Optional.of("Apartment 99"));
+        when(address.getAddressLine2()).thenReturn(Optional.of("Example Road"));
+        when(address.getAddressLine3()).thenReturn(Optional.of("Example County"));
+        when(address.getPostTown()).thenReturn(Optional.of("Example Town"));
+        when(address.getPostCode()).thenReturn(Optional.of("PostCode"));
+
+        List<String> result = AsylumCaseUtils.getAppellantAddressAsList(asylumCase);
+
+        assertEquals(6, result.size());
+        assertEquals("VerylongVerylongVerylongVerylongAa VerylongVerylongVerylongVeryl", result.getFirst());
+        assertEquals("Apartment 99", result.get(1));
+        assertEquals("Example Road", result.get(2));
+        assertEquals("Example County", result.get(3));
+        assertEquals("Example Town", result.get(4));
+        assertEquals("PostCode", result.get(5));
+    }
+
+    @Test
+    void should_throw_when_address_is_not_present() {
+        when(asylumCase.read(AsylumCaseDefinition.APPELLANT_ADDRESS, AddressUk.class)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalStateException.class, () ->
+            AsylumCaseUtils.getAppellantAddressAsList(asylumCase), "appellantAddress is not present");
+    }
+
+    @Test
+    void hasAppellantAddressInCountryOrOoc_should_return_true_for_in_country() {
+        when(asylumCase.read(APPELLANT_HAS_FIXED_ADDRESS, YesOrNo.class)).thenReturn(Optional.of(YES));
+        assertTrue(AsylumCaseUtils.hasAppellantAddressInCountryOrOoc(asylumCase));
+    }
+
+    @Test
+    void hasAppellantAddressInCountryOrOoc_should_return_true_for_out_of_country() {
+        when(asylumCase.read(APPELLANT_HAS_FIXED_ADDRESS_ADMIN_J, YesOrNo.class)).thenReturn(Optional.of(YES));
+        when(asylumCase.read(APPELLANT_HAS_FIXED_ADDRESS, YesOrNo.class)).thenReturn(Optional.empty());
+
+        assertTrue(AsylumCaseUtils.hasAppellantAddressInCountryOrOoc(asylumCase));
+    }
+
+    @Test
+    void should_return_appellant_in_uk() {
+        when(asylumCase.read(AsylumCaseDefinition.APPELLANT_IN_UK, YesOrNo.class)).thenReturn(Optional.of(YES));
+
+        boolean result = AsylumCaseUtils.isAppellantInUk(asylumCase);
+
+        assertTrue(result);
+    }
+
+    @Test
+    void should_calculate_fee_difference_correctly() {
+        String originalFee = "15000";
+        String newFee = "10000";
+
+        String feeDifference = AsylumCaseUtils.calculateFeeDifference(originalFee, newFee);
+
+        assertEquals("50.00", feeDifference);
+    }
+
+    @Test
+    void should_return_zero_when_original_fee_is_invalid() {
+        String originalFee = "invalid";
+        String newFee = "10000";
+
+        String feeDifference = AsylumCaseUtils.calculateFeeDifference(originalFee, newFee);
+
+        assertEquals("0.00", feeDifference);
+    }
+
+    @Test
+    void should_return_zero_when_new_fee_is_invalid() {
+        String originalFee = "15000";
+        String newFee = "invalid";
+
+        String feeDifference = AsylumCaseUtils.calculateFeeDifference(originalFee, newFee);
+
+        assertEquals("0.00", feeDifference);
+    }
+
+    @Test
+    void should_return_zero_when_both_fees_are_invalid() {
+        String originalFee = "invalid";
+        String newFee = "invalid";
+
+        String feeDifference = AsylumCaseUtils.calculateFeeDifference(originalFee, newFee);
+
+        assertEquals("0.00", feeDifference);
+    }
+
+
+    @Test
+    void should_convert_asylum_case_fee_value_correctly() {
+        String feeValue = "12345";
+
+        String convertedFeeValue = AsylumCaseUtils.convertAsylumCaseFeeValue(feeValue);
+
+        assertEquals("123.45", convertedFeeValue);
+    }
+
+
+    @Test
+    void should_return_empty_string_for_blank_fee_value_input() {
+        String feeValue = "";
+
+        String convertedFeeValue = AsylumCaseUtils.convertAsylumCaseFeeValue(feeValue);
+
+        assertEquals("", convertedFeeValue);
+    }
+
+    @Test
+    void should_return_empty_string_for_null_fee_value_input() {
+
+        String convertedFeeValue = AsylumCaseUtils.convertAsylumCaseFeeValue(null);
+
+        assertEquals("", convertedFeeValue);
+    }
+
+    @Test
+    void should_return_true_when_appellant_is_in_detention_and_facility_type_matches() {
+        when(asylumCase.read(APPELLANT_IN_DETENTION, YesOrNo.class)).thenReturn(Optional.of(YES));
+        when(asylumCase.read(DETENTION_FACILITY, String.class)).thenReturn(Optional.of("immigrationRemovalCentre"));
+
+        assertTrue(AsylumCaseUtils.isDetainedInFacilityType(asylumCase, DetentionFacility.IRC));
+    }
+
+    @Test
+    void should_return_false_when_appellant_is_not_in_detention() {
+        when(asylumCase.read(APPELLANT_IN_DETENTION, YesOrNo.class)).thenReturn(Optional.of(NO));
+
+        assertFalse(AsylumCaseUtils.isDetainedInFacilityType(asylumCase, DetentionFacility.IRC));
+    }
+
+    @Test
+    void should_return_false_when_facility_type_does_not_match() {
+        when(asylumCase.read(APPELLANT_IN_DETENTION, YesOrNo.class)).thenReturn(Optional.of(YES));
+        when(asylumCase.read(DETENTION_FACILITY, String.class)).thenReturn(Optional.of("prison"));
+
+        assertFalse(AsylumCaseUtils.isDetainedInFacilityType(asylumCase, DetentionFacility.IRC));
+    }
+
+    @Test
+    void should_return_false_when_detention_facility_is_empty() {
+        when(asylumCase.read(APPELLANT_IN_DETENTION, YesOrNo.class)).thenReturn(Optional.of(YES));
+        when(asylumCase.read(DETENTION_FACILITY, String.class)).thenReturn(Optional.empty());
+
+        assertFalse(AsylumCaseUtils.isDetainedInFacilityType(asylumCase, DetentionFacility.IRC));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "immigrationRemovalCentre, IRC",
+        "prison, PRISON",
+        "other, OTHER"
+    })
+    void should_return_true_for_all_facility_types_when_appellant_is_detained(String detentionFacilityValue, DetentionFacility facilityType) {
+        when(asylumCase.read(APPELLANT_IN_DETENTION, YesOrNo.class)).thenReturn(Optional.of(YES));
+        when(asylumCase.read(DETENTION_FACILITY, String.class)).thenReturn(Optional.of(detentionFacilityValue));
+
+        assertTrue(AsylumCaseUtils.isDetainedInFacilityType(asylumCase, facilityType));
+    }
+   
+
+    @Test
+    void should_return_due_date_plus_weeks() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+        when(asylumCase.read(AsylumCaseDefinition.APPEAL_SUBMISSION_DATE, String.class)).thenReturn(Optional.of("2023-08-01"));
+      
+        String result = AsylumCaseUtils.dueDatePlusNumberOfWeeks(asylumCase, 2);
+
+        // 2023-08-01 + 2 weeks = 2023-08-15
+        assertThat(result).isEqualTo(DateUtils.formatDateForNotificationAttachmentDocument(LocalDate.of(2023, 8, 15)));
+    }      
+
+    @Test
+    void should_return_due_date_plus_days() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+        when(asylumCase.read(AsylumCaseDefinition.APPEAL_SUBMISSION_DATE, String.class)).thenReturn(Optional.of("2023-08-01"));
+
+        String result = AsylumCaseUtils.dueDatePlusNumberOfDays(asylumCase, 10);
+
+        // 2023-08-01 + 10 days = 2023-08-11
+        assertThat(result).isEqualTo(DateUtils.formatDateForNotificationAttachmentDocument(LocalDate.of(2023, 8, 11)));
+    }
+
+    @Test
+    void should_throw_if_submission_date_missing_in_plus_weeks() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+        when(asylumCase.read(AsylumCaseDefinition.APPEAL_SUBMISSION_DATE, String.class)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalStateException.class, () -> AsylumCaseUtils.dueDatePlusNumberOfWeeks(asylumCase, 1));
+    }
+
+    @Test
+    void should_throw_if_submission_date_missing_in_plus_days() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+        when(asylumCase.read(AsylumCaseDefinition.APPEAL_SUBMISSION_DATE, String.class)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalStateException.class, () -> AsylumCaseUtils.dueDatePlusNumberOfDays(asylumCase, 5));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = YesOrNo.class)
+    void should_return_correct_value_for_hasAppealBeenSubmittedByAppellantInternalCase(YesOrNo yesOrNo) {
+        when(asylumCase.read(AsylumCaseDefinition.APPELLANTS_REPRESENTATION, YesOrNo.class)).thenReturn(Optional.of(yesOrNo));
+
+        if (yesOrNo.equals(YES)) {
+            assertTrue(AsylumCaseUtils.hasAppealBeenSubmittedByAppellantInternalCase(asylumCase));
+        } else {
+            assertFalse(AsylumCaseUtils.hasAppealBeenSubmittedByAppellantInternalCase(asylumCase));
+        }
+    }
+
+    @Test
+    void should_return_false_when_appellants_representation_is_not_present() {
+        when(asylumCase.read(AsylumCaseDefinition.APPELLANTS_REPRESENTATION, YesOrNo.class)).thenReturn(Optional.empty());
+
+        assertFalse(AsylumCaseUtils.hasAppealBeenSubmittedByAppellantInternalCase(asylumCase));
+    }
+
+
+    @Test
+    void should_return_true_handle_has_been_submitted_internal_case() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+        when(asylumCase.read(AsylumCaseDefinition.APPELLANTS_REPRESENTATION, YesOrNo.class)).thenReturn(Optional.of(YES));
+
+        boolean result = AsylumCaseUtils.hasAppealBeenSubmittedByAppellantInternalCase(asylumCase);
+
+        assertTrue(result);
+    }
+
+    @Test
+    void should_return_false_handle_has_been_submitted_internal_case() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+        when(asylumCase.read(AsylumCaseDefinition.APPELLANTS_REPRESENTATION, YesOrNo.class)).thenReturn(Optional.of(NO));
+
+        boolean result = AsylumCaseUtils.hasAppealBeenSubmittedByAppellantInternalCase(asylumCase);
+
+        assertFalse(result);
+    }
+
+    @Test
+    void should_return_false_handle_has_been_submitted_internal_case_if_missing_field() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+        when(asylumCase.read(AsylumCaseDefinition.APPELLANTS_REPRESENTATION, YesOrNo.class)).thenReturn(Optional.empty());
+
+        boolean result = AsylumCaseUtils.hasAppealBeenSubmittedByAppellantInternalCase(asylumCase);
+
+        assertFalse(result);
+    }
+
+    @Test
+    void should_return_true_submission_out_of_time() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+        when(asylumCase.read(AsylumCaseDefinition.SUBMISSION_OUT_OF_TIME, YesOrNo.class)).thenReturn(Optional.of(YES));
+
+        boolean result = AsylumCaseUtils.isSubmissionOutOfTime(asylumCase);
+
+        assertTrue(result);
+    }
+
+    @Test
+    void should_return_false_submission_out_of_time() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+        when(asylumCase.read(AsylumCaseDefinition.SUBMISSION_OUT_OF_TIME, YesOrNo.class)).thenReturn(Optional.of(NO));
+
+        boolean result = AsylumCaseUtils.isSubmissionOutOfTime(asylumCase);
+
+        assertFalse(result);
+    }
+
+    @Test
+    void should_return_false_submission_out_of_time_if_missing_field() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+        when(asylumCase.read(SUBMISSION_OUT_OF_TIME, YesOrNo.class)).thenReturn(Optional.empty());
+
+        boolean result = AsylumCaseUtils.isSubmissionOutOfTime(asylumCase);
+
+        assertFalse(result);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"RP", "DC"})
+    void should_return_true_for_fee_exempt_appeal_types(String appealTypeValue) {
+        AsylumAppealType appealType = AsylumAppealType.valueOf(appealTypeValue);
+        when(asylumCase.read(APPEAL_TYPE, AsylumAppealType.class)).thenReturn(Optional.of(appealType));
+
+        assertTrue(isFeeExemptAppeal(asylumCase));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PA", "EA", "HU", "EU"})
+    void should_return_false_for_non_fee_exempt_appeal_types(String appealTypeValue) {
+        AsylumAppealType appealType = AsylumAppealType.valueOf(appealTypeValue);
+        when(asylumCase.read(APPEAL_TYPE, AsylumAppealType.class)).thenReturn(Optional.of(appealType));
+
+        assertFalse(isFeeExemptAppeal(asylumCase));
+    }
+
+    @Test
+    void should_return_false_when_appeal_type_is_not_present() {
+        when(asylumCase.read(APPEAL_TYPE, AsylumAppealType.class)).thenReturn(Optional.empty());
+
+        assertFalse(isFeeExemptAppeal(asylumCase));
+    }
+
+    @Test
+    void should_return_true_when_journey_type_is_rep() {
+        AsylumCase asylumCase = Mockito.mock(AsylumCase.class);
+
+        when(asylumCase.read(AsylumCaseDefinition.JOURNEY_TYPE, JourneyType.class))
+                .thenReturn(Optional.of(JourneyType.REP));
+
+        assertTrue(isRepJourney(asylumCase));
+    }
+
+    @Test
+    void should_return_false_when_journey_type_is_not_rep() {
+        AsylumCase asylumCase = Mockito.mock(AsylumCase.class);
+
+        when(asylumCase.read(AsylumCaseDefinition.JOURNEY_TYPE, JourneyType.class))
+                .thenReturn(Optional.of(JourneyType.AIP)); // e.g., Appellant in Person
+
+        assertFalse(isRepJourney(asylumCase));
+    }
+
+    @Test
+    void should_return_true_when_journey_type_is_absent() {
+        AsylumCase asylumCase = Mockito.mock(AsylumCase.class);
+
+        when(asylumCase.read(AsylumCaseDefinition.JOURNEY_TYPE, JourneyType.class))
+                .thenReturn(Optional.empty());
+
+        assertTrue(isRepJourney(asylumCase));
+    }
+  
+    @ParameterizedTest
+    @ValueSource(strings = {"PARTIALLY_APPROVED", "REJECTED"})
+    void should_return_true_for_remission_decision_partially_granted_or_refused(String remissionDecisionValue) {
+        RemissionDecision remissionDecision = RemissionDecision.valueOf(remissionDecisionValue);
+        when(asylumCase.read(REMISSION_DECISION, RemissionDecision.class)).thenReturn(Optional.of(remissionDecision));
+
+        assertTrue(AsylumCaseUtils.remissionDecisionPartiallyGrantedOrRefused(asylumCase));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"APPROVED"})
+    void should_return_false_for_other_remission_decisions(String remissionDecisionValue) {
+        RemissionDecision remissionDecision = RemissionDecision.valueOf(remissionDecisionValue);
+        when(asylumCase.read(REMISSION_DECISION, RemissionDecision.class)).thenReturn(Optional.of(remissionDecision));
+
+        assertFalse(AsylumCaseUtils.remissionDecisionPartiallyGrantedOrRefused(asylumCase));
+    }
+
+    @Test
+    void should_return_false_when_remission_decision_is_not_present() {
+        when(asylumCase.read(REMISSION_DECISION, RemissionDecision.class)).thenReturn(Optional.empty());
+
+        assertFalse(AsylumCaseUtils.remissionDecisionPartiallyGrantedOrRefused(asylumCase));
+    }
+
+    @Test
+    void should_return_true_for_remission_decision_partially_granted() {
+        RemissionDecision remissionDecision = RemissionDecision.PARTIALLY_APPROVED;
+        Mockito.when(asylumCase.read(REMISSION_DECISION, RemissionDecision.class)).thenReturn(Optional.of(remissionDecision));
+
+        assertTrue(remissionDecisionPartiallyGranted(asylumCase));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"APPROVED", "REJECTED"})
+    void should_return_false_for_remission_decision_not_partially_granted(String remissionDecisionValue) {
+        RemissionDecision remissionDecision = RemissionDecision.valueOf(remissionDecisionValue);
+        Mockito.when(asylumCase.read(REMISSION_DECISION, RemissionDecision.class)).thenReturn(Optional.of(remissionDecision));
+
+        assertFalse(remissionDecisionPartiallyGranted(asylumCase));
+    }
+
+    @Test
+    void should_return_false_when_remission_decision_is_not_present_for_partially_granted() {
+        Mockito.when(asylumCase.read(REMISSION_DECISION, RemissionDecision.class)).thenReturn(Optional.empty());
+
+        assertFalse(remissionDecisionPartiallyGranted(asylumCase));
+    }
+
+    @Test
+    void should_return_true_for_remission_decision_granted() {
+        RemissionDecision remissionDecision = RemissionDecision.APPROVED;
+        Mockito.when(asylumCase.read(REMISSION_DECISION, RemissionDecision.class)).thenReturn(Optional.of(remissionDecision));
+
+        assertTrue(remissionDecisionGranted(asylumCase));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PARTIALLY_APPROVED", "REJECTED"})
+    void should_return_false_for_remission_decision_not_approved(String remissionDecisionValue) {
+        RemissionDecision remissionDecision = RemissionDecision.valueOf(remissionDecisionValue);
+        Mockito.when(asylumCase.read(REMISSION_DECISION, RemissionDecision.class)).thenReturn(Optional.of(remissionDecision));
+
+        assertFalse(remissionDecisionGranted(asylumCase));
+    }
+
+    @Test
+    void should_return_hearing_channel_label_when_present() {
+        String expectedLabel = "In person";
+        when(asylumCase.read(HEARING_CHANNEL, DynamicList.class)).thenReturn(Optional.of(hearingChannelDynamicList));
+        when(hearingChannelDynamicList.getValue()).thenReturn(hearingChannelValue);
+        when(hearingChannelValue.getLabel()).thenReturn(expectedLabel);
+
+        String result = AsylumCaseUtils.getHearingChannel(asylumCase, "Unknown");
+
+        assertEquals(expectedLabel, result);
+    }
+
+    @Test
+    void should_return_default_value_when_hearing_channel_not_present() {
+        String defaultValue = "Unknown";
+        when(asylumCase.read(HEARING_CHANNEL, DynamicList.class)).thenReturn(Optional.empty());
+
+        String result = AsylumCaseUtils.getHearingChannel(asylumCase, defaultValue);
+
+        assertEquals(defaultValue, result);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"In person", "Video call", "Telephone", "Paper hearing"})
+    void should_return_correct_hearing_channel_for_different_types(String hearingChannelType) {
+        when(asylumCase.read(HEARING_CHANNEL, DynamicList.class)).thenReturn(Optional.of(hearingChannelDynamicList));
+        when(hearingChannelDynamicList.getValue()).thenReturn(hearingChannelValue);
+        when(hearingChannelValue.getLabel()).thenReturn(hearingChannelType);
+
+        String result = AsylumCaseUtils.getHearingChannel(asylumCase, "Unknown");
+
+        assertEquals(hearingChannelType, result);
+    }
+
+    @Test
+    void should_throw_exception_when_hearing_channel_value_is_null() {
+        String defaultValue = "Not specified";
+        when(asylumCase.read(HEARING_CHANNEL, DynamicList.class)).thenReturn(Optional.of(hearingChannelDynamicList));
+        when(hearingChannelDynamicList.getValue()).thenReturn(null);
+
+        assertThrows(NullPointerException.class, () ->
+            AsylumCaseUtils.getHearingChannel(asylumCase, defaultValue));
+    }
+
+    @Test
+    void should_return_cmr_hearing_channel_label_when_present() {
+        String expectedLabel = "In person";
+        when(asylumCase.read(CMR_HEARING_CHANNEL, DynamicList.class)).thenReturn(Optional.of(hearingChannelDynamicList));
+        when(hearingChannelDynamicList.getValue()).thenReturn(hearingChannelValue);
+        when(hearingChannelValue.getLabel()).thenReturn(expectedLabel);
+
+        String result = AsylumCaseUtils.getCmrHearingChannel(asylumCase, "Unknown");
+
+        assertEquals(expectedLabel, result);
+    }
+
+    @Test
+    void should_return_default_value_when_cmr_hearing_channel_not_present() {
+        String defaultValue = "Unknown";
+        when(asylumCase.read(CMR_HEARING_CHANNEL, DynamicList.class)).thenReturn(Optional.empty());
+
+        String result = AsylumCaseUtils.getCmrHearingChannel(asylumCase, defaultValue);
+
+        assertEquals(defaultValue, result);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"In person", "Video call", "Telephone", "Paper hearing"})
+    void should_return_correct_cmr_hearing_channel_for_different_types(String hearingChannelType) {
+        when(asylumCase.read(CMR_HEARING_CHANNEL, DynamicList.class)).thenReturn(Optional.of(hearingChannelDynamicList));
+        when(hearingChannelDynamicList.getValue()).thenReturn(hearingChannelValue);
+        when(hearingChannelValue.getLabel()).thenReturn(hearingChannelType);
+
+        String result = AsylumCaseUtils.getCmrHearingChannel(asylumCase, "Unknown");
+
+        assertEquals(hearingChannelType, result);
+    }
+
+    @Test
+    void should_throw_exception_when_cmr_hearing_channel_value_is_null() {
+        String defaultValue = "Not specified";
+        when(asylumCase.read(CMR_HEARING_CHANNEL, DynamicList.class)).thenReturn(Optional.of(hearingChannelDynamicList));
+        when(hearingChannelDynamicList.getValue()).thenReturn(null);
+
+        assertThrows(NullPointerException.class, () -> {
+            AsylumCaseUtils.getCmrHearingChannel(asylumCase, defaultValue);
+        });
+    }
+
+    @Nested
+    class AddIndefiniteArticleTest {
+
+        @ParameterizedTest
+        @CsvSource({
+            "Admin, An Admin",
+            "admin, An admin",
+            "Officer, An Officer",
+            "officer, An officer",
+            "Employee, An Employee",
+            "employee, An employee",
+            "Individual, An Individual",
+            "individual, An individual",
+            "User, A User",
+            "user, A user",
+            "University, A University",
+            "university, A university",
+            "Legal Worker, A Legal Worker",
+            "legal worker, A legal worker",
+            "Appeal Officer, An Appeal Officer",
+            "appeal officer, An appeal officer",
+            "Honor, An Honor",
+            "honor, An honor",
+            "Hour, An Hour",
+            "hour, An hour"
+        })
+        void should_add_correct_indefinite_article(String input, String expected) {
+            String result = AsylumCaseUtils.addIndefiniteArticle(input);
+            assertEquals(expected, result);
+        }
+
+        @Test
+        void should_return_empty_string_for_null_input() {
+            String result = AsylumCaseUtils.addIndefiniteArticle(null);
+            assertEquals("", result);
+        }
+
+        @Test
+        void should_return_empty_string_for_empty_input() {
+            String result = AsylumCaseUtils.addIndefiniteArticle("");
+            assertEquals("", result);
+        }
+
+        @Test
+        void should_return_empty_string_for_whitespace_input() {
+            String result = AsylumCaseUtils.addIndefiniteArticle("   ");
+            assertEquals("", result);
+        }
+
+        @Test
+        void should_handle_single_character_inputs() {
+            assertEquals("A B", AsylumCaseUtils.addIndefiniteArticle("B"));
+            assertEquals("An A", AsylumCaseUtils.addIndefiniteArticle("A"));
+            assertEquals("An E", AsylumCaseUtils.addIndefiniteArticle("E"));
+            assertEquals("An I", AsylumCaseUtils.addIndefiniteArticle("I"));
+            assertEquals("An O", AsylumCaseUtils.addIndefiniteArticle("O"));
+            assertEquals("An U", AsylumCaseUtils.addIndefiniteArticle("U"));
+        }
+
+        @Test
+        void should_trim_input_before_processing() {
+            String result = AsylumCaseUtils.addIndefiniteArticle("  Admin  ");
+            assertEquals("An Admin", result);
+        }
+    }
+
+    @Test
+    void shouldReturnLatestLetterNotificationDocumentWhenMatchingDocumentExists() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+
+        DocumentTag documentTag = DocumentTag.ADDENDUM_EVIDENCE;
+        DocumentWithMetadata document = mock(DocumentWithMetadata.class);
+        IdValue<DocumentWithMetadata> idValue = mock(IdValue.class);
+
+        when(asylumCase.read(LETTER_NOTIFICATION_DOCUMENTS))
+            .thenReturn(Optional.of(List.of(idValue)));
+        when(idValue.getValue()).thenReturn(document);
+        when(document.getTag()).thenReturn(documentTag);
+
+        List<DocumentWithMetadata> result =
+            AsylumCaseUtils.getLatestLetterNotificationDocument(asylumCase, documentTag);
+
+        assertEquals(List.of(document), result);
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoMatchingDocumentExists() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+
+        DocumentTag requestedTag = DocumentTag.ADDENDUM_EVIDENCE;
+        DocumentTag differentTag = DocumentTag.STF_24WEEKS_REMOVAL_DECISION_DOCUMENT;
+
+        DocumentWithMetadata document = mock(DocumentWithMetadata.class);
+        IdValue<DocumentWithMetadata> idValue = mock(IdValue.class);
+
+        when(asylumCase.read(LETTER_NOTIFICATION_DOCUMENTS))
+            .thenReturn(Optional.of(List.of(idValue)));
+        when(idValue.getValue()).thenReturn(document);
+        when(document.getTag()).thenReturn(differentTag);
+
+        List<DocumentWithMetadata> result =
+            AsylumCaseUtils.getLatestLetterNotificationDocument(asylumCase, requestedTag);
+
+        assertEquals(List.of(), result);
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenLetterNotificationDocumentsAreNotPresent() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+
+        when(asylumCase.read(LETTER_NOTIFICATION_DOCUMENTS))
+            .thenReturn(Optional.empty());
+
+        List<DocumentWithMetadata> result =
+            AsylumCaseUtils.getLatestLetterNotificationDocument(
+                asylumCase,
+                DocumentTag.ADDENDUM_EVIDENCE
+            );
+
+        assertEquals(List.of(), result);
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenLetterNotificationDocumentsListIsEmpty() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+
+        when(asylumCase.read(LETTER_NOTIFICATION_DOCUMENTS))
+            .thenReturn(Optional.of(List.of()));
+
+        List<DocumentWithMetadata> result =
+            AsylumCaseUtils.getLatestLetterNotificationDocument(
+                asylumCase,
+                DocumentTag.ADDENDUM_EVIDENCE
+            );
+
+        assertEquals(List.of(), result);
+    }
+
+    @Test
+    void shouldReturnFirstMatchingDocumentWhenMultipleDocumentsExist() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+
+        DocumentTag requestedTag = DocumentTag.ADDENDUM_EVIDENCE;
+
+        DocumentWithMetadata firstDocument = mock(DocumentWithMetadata.class);
+        DocumentWithMetadata secondDocument = mock(DocumentWithMetadata.class);
+
+        IdValue<DocumentWithMetadata> firstIdValue = mock(IdValue.class);
+        IdValue<DocumentWithMetadata> secondIdValue = mock(IdValue.class);
+
+        when(asylumCase.read(LETTER_NOTIFICATION_DOCUMENTS))
+            .thenReturn(Optional.of(List.of(firstIdValue, secondIdValue)));
+
+        when(firstIdValue.getValue()).thenReturn(firstDocument);
+        when(secondIdValue.getValue()).thenReturn(secondDocument);
+
+        when(firstDocument.getTag()).thenReturn(requestedTag);
+        when(secondDocument.getTag()).thenReturn(requestedTag);
+
+        List<DocumentWithMetadata> result =
+            AsylumCaseUtils.getLatestLetterNotificationDocument(
+                asylumCase,
+                requestedTag
+            );
+
+        assertEquals(List.of(firstDocument), result);
+    }
+
+    @Test
+    void shouldReturnMatchingDocumentWhenItIsNotFirstInList() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+
+        DocumentTag requestedTag = DocumentTag.ADDENDUM_EVIDENCE;
+        DocumentTag differentTag = DocumentTag.STF_24WEEKS_REMOVAL_DECISION_DOCUMENT;
+
+        DocumentWithMetadata firstDocument = mock(DocumentWithMetadata.class);
+        DocumentWithMetadata matchingDocument = mock(DocumentWithMetadata.class);
+
+        IdValue<DocumentWithMetadata> firstIdValue = mock(IdValue.class);
+        IdValue<DocumentWithMetadata> matchingIdValue = mock(IdValue.class);
+
+        when(asylumCase.read(LETTER_NOTIFICATION_DOCUMENTS))
+            .thenReturn(Optional.of(List.of(firstIdValue, matchingIdValue)));
+
+        when(firstIdValue.getValue()).thenReturn(firstDocument);
+        when(matchingIdValue.getValue()).thenReturn(matchingDocument);
+
+        when(firstDocument.getTag()).thenReturn(differentTag);
+        when(matchingDocument.getTag()).thenReturn(requestedTag);
+
+        List<DocumentWithMetadata> result =
+            AsylumCaseUtils.getLatestLetterNotificationDocument(
+                asylumCase,
+                requestedTag
+            );
+
+        assertEquals(List.of(matchingDocument), result);
+    }
+
+    @Test
+    void shouldOnlyReturnFirstMatchingDocumentWhenMultipleMatchingDocumentsExist() {
+        AsylumCase asylumCase = mock(AsylumCase.class);
+
+        DocumentTag requestedTag = DocumentTag.ADDENDUM_EVIDENCE;
+
+        DocumentWithMetadata firstMatchingDocument = mock(DocumentWithMetadata.class);
+        DocumentWithMetadata secondMatchingDocument = mock(DocumentWithMetadata.class);
+        DocumentWithMetadata thirdMatchingDocument = mock(DocumentWithMetadata.class);
+
+        IdValue<DocumentWithMetadata> firstIdValue = mock(IdValue.class);
+        IdValue<DocumentWithMetadata> secondIdValue = mock(IdValue.class);
+        IdValue<DocumentWithMetadata> thirdIdValue = mock(IdValue.class);
+
+        when(asylumCase.read(LETTER_NOTIFICATION_DOCUMENTS))
+            .thenReturn(Optional.of(
+                List.of(firstIdValue, secondIdValue, thirdIdValue)
+            ));
+
+        when(firstIdValue.getValue()).thenReturn(firstMatchingDocument);
+        when(secondIdValue.getValue()).thenReturn(secondMatchingDocument);
+        when(thirdIdValue.getValue()).thenReturn(thirdMatchingDocument);
+
+        when(firstMatchingDocument.getTag()).thenReturn(requestedTag);
+        when(secondMatchingDocument.getTag()).thenReturn(requestedTag);
+        when(thirdMatchingDocument.getTag()).thenReturn(requestedTag);
+
+        List<DocumentWithMetadata> result =
+            AsylumCaseUtils.getLatestLetterNotificationDocument(
+                asylumCase,
+                requestedTag
+            );
+
+        assertEquals(1, result.size());
+        assertEquals(firstMatchingDocument, result.getFirst());
+    }
+
+}

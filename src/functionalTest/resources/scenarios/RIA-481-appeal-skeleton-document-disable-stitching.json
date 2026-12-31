@@ -1,0 +1,84 @@
+{
+  "description": "RIA-481 Create appeal skeleton document bundle - disable stitching",
+  "disabled": "{$featureFlag.isEmStitchingEnabled}",
+  "request": {
+    "uri": "/asylum/ccdAboutToSubmit",
+    "credentials": "LegalRepresentative",
+    "input": {
+      "eventId": "submitCase",
+      "state": "caseUnderReview",
+      "caseData": {
+        "template": "minimal-appeal-submitted.json",
+        "replacements": {
+          "legalRepresentativeDocuments": [
+            {
+              "id": "3",
+              "value": {
+                "document": {
+                },
+                "description": "",
+                "tag": "caseArgument"
+              }
+            },
+            {
+              "id": "2",
+              "value": {
+                "document": {
+                },
+                "description": "",
+                "tag": "caseArgument"
+              }
+            },
+            {
+              "id": "1",
+              "value": {
+                "document": {
+                },
+                "description": "",
+                "tag": "appealSubmission"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expectation": {
+    "status": 200,
+    "errors": [],
+    "caseData": {
+      "template": "minimal-appeal-submitted.json",
+      "replacements": {
+        "legalRepresentativeDocuments": [
+          {
+            "id": "3",
+            "value": {
+              "document": {
+              },
+              "description": "",
+              "tag": "caseArgument"
+            }
+          },
+          {
+            "id": "2",
+            "value": {
+              "document": {
+              },
+              "description": "",
+              "tag": "caseArgument"
+            }
+          },
+          {
+            "id": "1",
+            "value": {
+              "document": {
+              },
+              "description": "",
+              "tag": "appealSubmission"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,1572 @@
+server:
+  port: ${PORT:8092}
+
+management:
+  endpoint:
+    health:
+      show-details: "always"
+    status:
+      http-mapping:
+        UP: 200
+        DOWN: 503
+  endpoints:
+    web:
+      base-path: "/"
+
+  health:
+    redis:
+      enabled: false
+    group:
+      readiness:
+        include: ping
+      liveness:
+        include: ping
+
+    services:
+      docmosis:
+        uri: ${DOCMOSIS_ENDPOINT:https://docmosis-development.platform.hmcts.net}/rs/status
+        response: '"message":"ready","ready":"true"'
+      stichingApi:
+        uri: ${EM_BUNDLER_URL:http://localhost:4630}/health
+        response: '"status":"UP"'
+      documentManagement:
+        uri: ${DM_URL:http://localhost:4506}/health
+        response: '"status":"UP"'
+      serviceAuth:
+        uri: ${S2S_URL:http://localhost:4502}/health
+        response: '"status":"UP"'
+
+  endpoint.health.probes.enabled: true
+
+logging:
+  level:
+    io.lettuce.core: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] [%X{correlationId}] [%X{ccdCaseId}] %-5level %logger{36} - %msg%n"
+
+spring:
+  main:
+    allow-bean-definition-overriding: true
+  application:
+    name: Immigration & Asylum case documents API
+  config:
+    import: "optional:configtree:/mnt/secrets/ia/"
+  jackson.date-format: yyyy-MM-dd
+  security:
+    oauth2:
+      client:
+        provider:
+          oidc:
+            issuer-uri: ${OPEN_ID_IDAM_URL:http://127.0.0.1:5000}/o
+        registration:
+          oidc:
+            client-id: ${IA_IDAM_CLIENT_ID:ia}
+            client-secret: ${IA_IDAM_SECRET:something}
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${OPEN_ID_IDAM_URL:http://127.0.0.1:5000}/o/jwks
+  data:
+    redis:
+      url: ${IA_REDIS_CONNECTION_STRING:}
+      secret: ${IA_REDIS_ACCESS_KEY:}
+      encryption:
+        key: ${IA_REDIS_ENCRYPTION_KEY:}
+      ssl:
+        enabled: true
+
+appealSubmissionDocument.contentType: application/pdf
+appealSubmissionDocument.fileExtension: PDF
+appealSubmissionDocument.fileName: "appeal-form"
+appealSubmissionDocument.templateName: ${IA_APPEAL_SUBMISSION_TEMPLATE:TB-IAC-APP-ENG-00676.docx}
+
+appealSubmissionDocumentInternalOoc.contentType: application/pdf
+appealSubmissionDocumentInternalOoc.fileExtension: PDF
+appealSubmissionDocumentInternalOoc.fileName: "appeal-form"
+appealSubmissionDocumentInternalOoc.templateName: ${IA_APPEAL_SUBMISSION_INTERNAL_OOC_TEMPLATE:TB-IAC-APP-ENG-00677.docx}
+
+hearingRequirementsDocument.contentType: application/pdf
+hearingRequirementsDocument.fileExtension: PDF
+hearingRequirementsDocument.fileName: "hearing-requirements"
+hearingRequirementsDocument.templateName: ${IA_HEARING_REQUIREMENTS_TEMPLATE:TB-IAC-GNO-ENG-00675.docx}
+
+hearingNoticeDocument.contentType: application/pdf
+hearingNoticeDocument.fileExtension: PDF
+hearingNoticeDocument.fileName: "hearing-notice"
+hearingNoticeDocument.templateName: ${IA_HEARING_NOTICE_TEMPLATE:TB-IAC-HNO-ENG-00241-Notice-Of-Hearing.docx}
+
+cmrHearingNoticeDocument.contentType: application/pdf
+cmrHearingNoticeDocument.fileExtension: PDF
+cmrHearingNoticeDocument.fileName: "interim-hearing-notice"
+cmrHearingNoticeDocument.templateName: ${IA_HEARING_NOTICE_TEMPLATE:TB-IAC-HNO-ENG-00241-CMR-Notice-Of-Hearing.docx}
+
+cmrRelistedHearingNoticeDocument.contentType: application/pdf
+cmrRelistedHearingNoticeDocument.fileExtension: PDF
+cmrRelistedHearingNoticeDocument.fileName: "interim-hearing-notice"
+cmrRelistedHearingNoticeDocument.templateName: ${IA_HEARING_NOTICE_TEMPLATE:TB-IAC-HNO-ENG-00241-relisted.docx}
+
+hearingNoticeAdaDocument.templateName: ${IA_ADA_HEARING_NOTICE_TEMPLATE:TB-IAC-HNO-ENG-ADA-0001.docx}
+
+remoteHearingNoticeDocument.contentType: application/pdf
+remoteHearingNoticeDocument.fileExtension: PDF
+remoteHearingNoticeDocument.fileName: "hearing-notice"
+remoteHearingNoticeDocument.templateName: ${IA_REMOTE_HEARING_NOTICE_TEMPLATE:TB-IAC-HNO-ENG-00680-Notice-Of-Hearing-Remote.docx}
+
+remoteCmrHearingNoticeDocument.contentType: application/pdf
+remoteCmrHearingNoticeDocument.fileExtension: PDF
+remoteCmrHearingNoticeDocument.fileName: "interim-hearing-notice"
+remoteCmrHearingNoticeDocument.templateName: ${IA_REMOTE_HEARING_NOTICE_TEMPLATE:TB-IAC-HNO-ENG-00680-Notice-Of-Hearing-Remote.docx}
+
+hearingNoticeAdjournedWithoutDateDocument.contentType: application/pdf
+hearingNoticeAdjournedWithoutDateDocument.fileExtension: PDF
+hearingNoticeAdjournedWithoutDateDocument.fileName: "hearing-notice"
+hearingNoticeAdjournedWithoutDateDocument.templateName: ${IA_HEARING_NOTICE_ADJOURNED_WITHOUT_DATE_TEMPLATE:TB-IAC-HNO-ENG-00376.docx}
+
+noticeOfAdjournedHearingDocument.contentType: application/pdf
+noticeOfAdjournedHearingDocument.fileExtension: PDF
+noticeOfAdjournedHearingDocument.fileName: "notice-of-adjourned-hearing"
+noticeOfAdjournedHearingDocument.templateName: ${NOTICE_OF_ADJOURNED_HEARING_TEMPLATE:TB-IAC-HNO-ENG-00240.docx}
+
+hearingNoticeEditedDocument.contentType: application/pdf
+hearingNoticeEditedDocument.fileExtension: PDF
+hearingNoticeEditedDocument.fileName: "hearing-notice"
+hearingNoticeEditedDocument.templateName: ${IA_HEARING_NOTICE_EDITED_TEMPLATE:TB-IAC-HNO-ENG-00074B-Notice-Of-Hearing-Edited.docx}
+
+hearingNoticeUpdatedRequirementsDocument.contentType: application/pdf
+hearingNoticeUpdatedRequirementsDocument.fileExtension: PDF
+hearingNoticeUpdatedRequirementsDocument.fileName: "hearing-notice"
+hearingNoticeUpdatedRequirementsDocument.templateName: ${IA_HEARING_NOTICE_UPDATED_REQUIREMENTS_TEMPLATE:TB-IAC-HNO-ENG-00243-Notice-Of-Hearing-Updated-Requirements.docx}
+
+hearingNoticeUpdatedDetailsDocument.contentType: application/pdf
+hearingNoticeUpdatedDetailsDocument.fileExtension: PDF
+hearingNoticeUpdatedDetailsDocument.fileName: "hearing-notice"
+hearingNoticeUpdatedDetailsDocument.templateName: ${IA_HEARING_NOTICE_UPDATED_DETAILS_TEMPLATE:TB-IAC-HNO-ENG-00641-Notice-Of-Hearing-Updated-Details.docx}
+
+adaHearingNoticeUpdatedDetailsDocument.contentType: application/pdf
+adaHearingNoticeUpdatedDetailsDocument.fileExtension: PDF
+adaHearingNoticeUpdatedDetailsDocument.fileName: "hearing-notice"
+adaHearingNoticeUpdatedDetailsDocument.templateName: ${IA_ADA_HEARING_NOTICE_UPDATED_DETAILS_TEMPLATE:TB-IAC-HNO-ENG-ADA-0002.docx}
+
+adaSuitabilityDocument.contentType: application/pdf
+adaSuitabilityDocument.fileExtension: PDF
+adaSuitabilityDocument.fileName: "ADA-suitability-decision"
+adaSuitabilityDocument.templateName: ${IA_ADA_SUITABILITY_TEMPLATE:TB-IAC-DEC-ENG-00001.docx}
+
+adaInternalSuitabilityReviewSuitableDocument.contentType: application/pdf
+adaInternalSuitabilityReviewSuitableDocument.fileExtension: PDF
+adaInternalSuitabilityReviewSuitableDocument.fileName: "ADA-Appellant-letter-suitability-decision-suitable"
+adaInternalSuitabilityReviewSuitableDocument.templateName: ${IA_ADA_INTERNAL_SUITABILITY_SUITABLE_TEMPLATE:TB-IAC-DEC-ENG-00003.docx}
+
+adaInternalSuitabilityReviewUnsuitableDocument.contentType: application/pdf
+adaInternalSuitabilityReviewUnsuitableDocument.fileExtension: PDF
+adaInternalSuitabilityReviewUnsuitableDocument.fileName: "ADA-Appellant-letter-suitability-decision-unsuitable"
+adaInternalSuitabilityReviewUnsuitableDocument.templateName: ${IA_ADA_INTERNAL_SUITABILITY_UNSUITABLE_TEMPLATE:TB-IAC-DEC-ENG-00005.docx}
+
+internalAdaRequestBuildCaseDocument.contentType: application/pdf
+internalAdaRequestBuildCaseDocument.fileExtension: PDF
+internalAdaRequestBuildCaseDocument.fileName: "ADA appellant letter-appeal reasons"
+internalAdaRequestBuildCaseDocument.templateName: ${IA_INTERNAL_ADA_BUILD_CASE_TEMPLATE:TB-IAC-DEC-ENG-00002.docx}
+internalAdaRequestBuildCaseDocument.hearingSupportResponseDueInWorkingDays: 15
+
+internalDetainedRequestBuildCaseDocument.contentType: application/pdf
+internalDetainedRequestBuildCaseDocument.fileExtension: PDF
+internalDetainedRequestBuildCaseDocument.fileName: "Appellant letter-detained-appeal reasons"
+internalDetainedRequestBuildCaseDocument.templateName: ${IA_INTERNAL_DETAINED_BUILD_CASE_TEMPLATE:TB-IAC-DEC-ENG-00009.docx}
+
+remoteHearingNoticeUpdatedDetailsDocument.contentType: application/pdf
+remoteHearingNoticeUpdatedDetailsDocument.fileExtension: PDF
+remoteHearingNoticeUpdatedDetailsDocument.fileName: "hearing-notice"
+remoteHearingNoticeUpdatedDetailsDocument.templateName: ${IA_REMOTE_HEARING_NOTICE_UPDATED_DETAILS_TEMPLATE:TB-IAC-HNO-ENG-00680-Notice-Of-Hearing-Remote.docx}
+
+decisionAndReasons.contentType:  application/vnd.openxmlformats-officedocument.wordprocessingml.document
+decisionAndReasons.fileExtension: docx
+decisionAndReasons.fileName: "decision-and-reasons-draft"
+decisionAndReasons.templateName: ${IA_DECISION_AND_REASONS_TEMPLATE:TB-IAC-DEC-ENG-00738.docx}
+
+decisionAndReasonsCoverLetter.contentType:  application/pdf
+decisionAndReasonsCoverLetter.fileExtension: PDF
+decisionAndReasonsCoverLetter.fileName: "Decision-and-reasons-Cover-letter"
+decisionAndReasonsCoverLetter.templateName: ${IA_DECISION_AND_REASONS_COVER_LETTER_TEMPLATE:TB-IAC-LET-ENG-00756.docx}
+updatedDecisionAndReasonsCoverLetter.fileName: "Decision-and-reasons-Cover-letter-UPDATED"
+
+internalDetainedDecisionsAndReasonsAllowedLetter.contentType: application/pdf
+internalDetainedDecisionsAndReasonsAllowedLetter.fileExtension: PDF
+internalDetainedDecisionsAndReasonsAllowedLetter.fileName: "ADA-Appellant-letter-appeal-decided-allowed"
+internalDetainedDecisionsAndReasonsAllowedLetter.templateName: ${IA_ADA_INTERNAL_DECISIONS_AND_REASONS_ALLOWED_TEMPLATE:TB-IAC-DEC-ENG-00006.docx}
+internalDetainedDecisionsAndReasonsAllowedLetter.ftpaDueInWorkingDays: 7
+internalDetainedDecisionsAndReasonsAllowedLetter.ftpaDueCalendarDays: 14
+
+aipDecisionAndReasonsCoverLetter.contentType:  application/pdf
+aipDecisionAndReasonsCoverLetter.fileExtension: PDF
+aipDecisionAndReasonsCoverLetter.fileName: "Decision-and-reasons-Cover-letter"
+aipDecisionAndReasonsCoverLetter.templateName: ${IA_AIP_DECISION_AND_REASONS_COVER_LETTER_TEMPLATE:TB-IAC-LET-ENG-00807.docx}
+
+internalAdaDecisionsAndReasonsDismissedLetter.contentType: application/pdf
+internalAdaDecisionsAndReasonsDismissedLetter.fileExtension: PDF
+internalAdaDecisionsAndReasonsDismissedLetter.fileName: "ADA-Appellant-letter-appeal-decided-dismissed"
+internalAdaDecisionsAndReasonsDismissedLetter.templateName: ${IA_ADA_INTERNAL_DECISIONS_AND_REASONS_DISMISSED_TEMPLATE:TB-IAC-DEC-ENG-00008.docx}
+internalDetainedDecisionsAndReasonsDismissedLetter.templateName: ${IA_DET_INTERNAL_DECISIONS_AND_REASONS_DISMISSED_TEMPLATE:TB-IAC-DEC-ENG-00011.docx}
+internalAdaDecisionsAndReasonsDismissedLetter.ftpaDueInWorkingDays: 7
+internalDetainedDecisionsAndReasonsDismissedLetter.ftpaDueCalendarDays: 14
+
+decisionAndReasonsFinalPdf.fileName: "Decision-and-reasons-FINAL"
+
+hearingBundle.fileExtension: PDF
+hearingBundle.fileName: "hearing-bundle"
+
+internalAdaHearingBundle.contentType: application/pdf
+internalAdaHearingBundle.fileExtension: PDF
+internalAdaHearingBundle.fileName: "ADA appellant hearing bundle"
+internalAdaHearingBundle.templateName: ${IA_INTERNAL_ADA_HEARING_BUNDLE_TEMPLATE:TB-IAC-DEC-ENG-00007.docx}
+
+appealSkeletonBundle.fileExtension: PDF
+appealSkeletonBundle.fileName: "appeal-skeleton-argument"
+
+endAppeal.contentType:  application/pdf
+endAppeal.fileExtension: PDF
+endAppeal.fileName: "NoticeOfEndedAppeal"
+endAppeal.templateName: ${IA_END_APPEAL_TEMPLATE:TB-IAC-GNO-ENG-00238.docx}
+endAppeal.appellant.templateName: ${IA_END_APPEAL_APPELLANT_TEMPLATE:TB-IAC-GNO-ENG-00721.docx}
+
+endAppealAutomatically.contentType: application/pdf
+endAppealAutomatically.fileExtension: PDF
+endAppealAutomatically.fileName: "NoticeOfEndedAppeal"
+endAppealAutomatically.templateName: ${IA_END_APPEAL_AUTOMATICALLY_TEMPLATE:TB-IAC-GNO-ENG-00239.docx}
+
+cmaRequirements.contentType:  application/pdf
+cmaRequirements.fileExtension: PDF
+cmaRequirements.fileName: "Case-management-appointment-requirements"
+cmaRequirements.templateName: ${IA_CMA_REQUIREMENTS_TEMPLATE:TB-IAC-HRN-ENG-00506.docx}
+
+cmaAppointmentNotice.contentType:  application/pdf
+cmaAppointmentNotice.fileExtension: PDF
+cmaAppointmentNotice.fileName: "Case-management-appointment-notice"
+cmaAppointmentNotice.templateName: ${IA_CMA_REQUIREMENTS_TEMPLATE:TB-IAC-HNO-ENG-00504.docx}
+
+appealReasons.contentType:  application/pdf
+appealReasons.fileExtension: PDF
+appealReasons.fileName: "Appeal-reasons"
+appealReasons.templateName: ${IA_APPEAL_REASONS_TEMPLATE:TB-IAC-GNO-ENG-00802.docx}
+
+clarifyingQuestionsAnswers.contentType:  application/pdf
+clarifyingQuestionsAnswers.fileExtension: PDF
+clarifyingQuestionsAnswers.fileName: "Tribunal-questions-and-answers"
+clarifyingQuestionsAnswers.templateName: ${IA_CLARIFYING_QUESTIONS_TEMPLATE:TB-IAC-GNO-ENG-00803.docx }
+
+bailSubmissionDocument.contentType: application/pdf
+bailSubmissionDocument.fileExtension: PDF
+bailSubmissionDocument.fileName: "bail-application-details"
+bailSubmissionDocument.templateName: ${IA_BAIL_SUBMISSION_TEMPLATE:TB-IAC-SUM-ENG-01144.docx}
+
+bailSubmissionDocumentWithUt.contentType: application/pdf
+bailSubmissionDocumentWithUt.fileExtension: PDF
+bailSubmissionDocumentWithUt.fileName: "bail-application-details-with-ut"
+bailSubmissionDocumentWithUt.templateName: ${IA_BAIL_SUBMISSION_TEMPLATE_WITH_UT:TB-IAC-SUM-ENG-01136.docx}
+
+decisionUnsignedDocument.contentType: application/vnd.openxmlformats-officedocument.wordprocessingml.document
+decisionUnsignedDocument.fileExtension: docx
+decisionUnsignedDocument.fileName: "decision-notice-UNSIGNED"
+decisionUnsignedDocument.grant.templateName: ${IA_BAIL_DECISION_GRANT_TEMPLATE:TB-IAC-DEC-ENG-01138.docx}
+decisionUnsignedDocument.judgeMinded.templateName: ${IA_BAIL_DECISION_JUDGE_MINDED_TEMPLATE:TB-IAC-DEC-ENG-01136.docx}
+decisionUnsignedDocument.refusal.templateName: ${IA_BAIL_DECISION_REFUSAL_TEMPLATE:TB-IAC-DEC-ENG-01137.docx}
+
+decisionSignedDocumentFinalPdf.fileName: "decision-notice"
+
+hoReviewEvidenceLetter.contentType: application/pdf
+hoReviewEvidenceLetter.fileExtension: PDF
+hoReviewEvidenceLetter.fileName: "HO-Review-Evidence-Letter"
+hoReviewEvidenceLetter.templateName: ${IA_HO_REVIEW_EVIDENCE_TEMPLATE:TB-IAC-GNO-ENG-Internal-Irc-Prison-Ho-To-Review-Appeal.docx}
+
+uploadAppealResponseMaintainedLetter.contentType: application/pdf
+uploadAppealResponseMaintainedLetter.fileExtension: PDF
+uploadAppealResponseMaintainedLetter.fileName: "HO-Response-Letter"
+uploadAppealResponseMaintainedLetter.templateName: ${IA_HO_REVIEW_DECISION_MAINTAINED_TEMPLATE:TB-IAC-DEC-ENG-00004.docx}
+
+internalDetainedReviewHomeOfficeResponseMaintainedLetter.contentType: application/pdf
+internalDetainedReviewHomeOfficeResponseMaintainedLetter.fileExtension: PDF
+internalDetainedReviewHomeOfficeResponseMaintainedLetter.fileName: "Detained appellant letter_HO response when decision maintained"
+internalDetainedReviewHomeOfficeResponseMaintainedLetter.templateName: ${IA_REVIEW_HO_RESPONSE_DECISION_MAINTAINED_TEMPLATE:TB-IAC-DEC-ENG-00013.doc}
+internalDetainedReviewHomeOfficeResponseMaintainedLetter.dueCalendarDays: 5
+
+internalDetainedReviewHomeOfficeResponseWithdrawnLetter.contentType: application/pdf
+internalDetainedReviewHomeOfficeResponseWithdrawnLetter.fileExtension: PDF
+internalDetainedReviewHomeOfficeResponseWithdrawnLetter.fileName: "Detained appellant letter_HO response when decision withdrawn"
+internalDetainedReviewHomeOfficeResponseWithdrawnLetter.templateName: ${IA_REVIEW_HO_RESPONSE_DECISION_WITHDRAWN_TEMPLATE:TB-IAC-LET-ENG-00014.docx}
+
+bailEndApplication.contentType:  application/pdf
+bailEndApplication.fileExtension: PDF
+bailEndApplication.fileName: "ended-application-notice"
+bailEndApplication.templateName: ${IA_BAIL_END_APPLICATION_TEMPLATE:TB-IAC-APP-ENG-01138.docx}
+
+internalAppealSubmissionDocument.contentType: application/pdf
+internalAppealSubmissionDocument.fileExtension: PDF
+internalAppealSubmissionDocument.fileName: "appeal-form"
+internalAppealSubmissionDocument.templateName: ${IA_INTERNAL_APPEAL_SUBMISSION_TEMPLATE:TB-IAC-DEC-ENG-00010.docx}
+
+internalDetainedPrisonIrcAppealSubmissionDocument.contentType: application/pdf
+internalDetainedPrisonIrcAppealSubmissionDocument.fileExtension: PDF
+internalDetainedPrisonIrcAppealSubmissionDocument.fileName: "detained-prison-irc-appellant-appeal-submission-notice"
+internalDetainedPrisonIrcAppealSubmissionDocument.templateName: ${IA_INTERNAL_DETAINED_PRISON_IRC_APPEAL_SUBMISSION_TEMPLATE:TB-IAC-LET-ENG-Internal-Detained-Case-Submitted.docx}
+
+internalAppealCanProceedDocument.contentType: application/pdf
+internalAppealCanProceedDocument.fileExtension: PDF
+internalAppealCanProceedDocument.fileName: "appeal-form"
+internalAppealCanProceedDocument.templateName: ${IA_INTERNAL_APPEAL_CAN_PROCEED_TEMPLATE:TB-IAC-DEC-ENG-00012.docx}
+
+internalDetainedRequestRespondentEvidence.contentType:  application/pdf
+internalDetainedRequestRespondentEvidence.fileExtension: PDF
+internalDetainedRequestRespondentEvidence.fileName: "detained-appellant-request-respondent-evidence-notice"
+internalDetainedRequestRespondentEvidence.templateName: ${IA_INTERNAL_DETAINED_REQUEST_RESPONDENT_EVIDENCE_TEMPLATE:TB-IAC-GNO-ENG-00010.docx}
+
+internalDetainedEndAppealAutomatically.contentType:  application/pdf
+internalDetainedEndAppealAutomatically.fileExtension: PDF
+internalDetainedEndAppealAutomatically.fileName: "detained-appellant-end-appeal-automaticaly-notice"
+internalDetainedEndAppealAutomatically.templateName: ${IA_INTERNAL_DETAINED_END_APPEAL_AUTOMATICALLY_TEMPLATE:TB-IAC-LET-ENG-00003-v2.docx}
+#add new template 00003-v2.docx
+
+internalDetainedAppealFeeDue.contentType:  application/pdf
+internalDetainedAppealFeeDue.fileExtension: PDF
+internalDetainedAppealFeeDue.fileName: "internal-detained-appeal-fee-is-due-letter"
+internalDetainedAppealFeeDue.templateName: ${IA_INTERNAL_DETAINED_APPEAL_FEE_IS_DUE_TEMPLATE:TB-IAC-LET-ENG-00001.docx}
+
+internalDetainedMarkAppealPaid.contentType:  application/pdf
+internalDetainedMarkAppealPaid.fileExtension: PDF
+internalDetainedMarkAppealPaid.fileName: "detained-appellant-mark-appeal-paid-notice"
+internalDetainedMarkAppealPaid.templateName: ${IA_INTERNAL_DETAINED_MARK_APPEAL_PAID_TEMPLATE:TB-IAC-LET-ENG-00004.docx}
+
+internalDetainedListCaseLetter.contentType: application/pdf
+internalDetainedListCaseLetter.fileExtension: PDF
+internalDetainedListCaseLetter.fileName: "detained-appellant-list-case-letter"
+internalDetainedListCaseLetter.templateName: ${IA_INTERNAL_DETAINED_LIST_CASE_LETTER_TEMPLATE:TB-IAC-LET-ENG-00005.docx}
+
+detainedCmrListingLetter.contentType: application/pdf
+detainedCmrListingLetter.fileExtension: PDF
+detainedCmrListingLetter.fileName: "detained-appellant-cmr-listing-letter"
+detainedCmrListingLetter.templateName: ${IA_INTERNAL_DETAINED_LIST_CASE_LETTER_TEMPLATE:TB-IAC-LET-ENG-00005-CMR-Detained.docx}
+
+internalDetainedRequestHearingRequirements.contentType:  application/pdf
+internalDetainedRequestHearingRequirements.fileExtension: PDF
+internalDetainedRequestHearingRequirements.fileName: "detained-appellant-request-hearing-requirements-letter"
+internalDetainedRequestHearingRequirements.templateName: ${IA_INTERNAL_DETAINED_REQUEST_HEARING_REQUIREMENTS_TEMPLATE:TB-IAC-LET-ENG-00006.docx}
+
+internalDetainedEndAppeal.contentType:  application/pdf
+internalDetainedEndAppeal.fileExtension: PDF
+internalDetainedEndAppeal.fileName: "detained-appellant-end-appeal-notice"
+internalDetainedEndAppeal.templateName: ${IA_INTERNAL_DETAINED_END_APPEAL_TEMPLATE:TB-IAC-LET-ENG-internal-appeal-ended.docx}
+
+internalDetainedEditCaseListingLetter.contentType: application/pdf
+internalDetainedEditCaseListingLetter.fileExtension: PDF
+internalDetainedEditCaseListingLetter.fileName: "detained-appellant-edit-case-listing-letter"
+internalDetainedEditCaseListingLetter.templateName: ${IA_INTERNAL_DETAINED_EDIT_CASE_LISTING_LETTER_TEMPLATE:TB-IAC-HNO-ENG-00700.docx}
+
+detainedCmrReListingLetter.contentType: application/pdf
+detainedCmrReListingLetter.fileExtension: PDF
+detainedCmrReListingLetter.fileName: "detained-appellant-cmr-relisting-letter"
+detainedCmrReListingLetter.templateName: ${IA_INTERNAL_DETAINED_EDIT_CASE_LISTING_LETTER_TEMPLATE:TB-IAC-HNO-ENG-00700cmr.docx}
+
+internalDetainedManageFeeUpdateLetter.contentType: application/pdf
+internalDetainedManageFeeUpdateLetter.fileExtension: PDF
+internalDetainedManageFeeUpdateLetter.fileName: "internal-detained-manage-fee-update-letter"
+internalDetainedManageFeeUpdateLetter.templateName: ${IA_INTERNAL_DETAINED_MANAGE_FEE_UPDATE_LETTER_TEMPLATE:TB-IAC-LET-ENG-00808.docx}
+
+internalMarkAppealAsAda.contentType:  application/pdf
+internalMarkAppealAsAda.fileExtension: PDF
+internalMarkAppealAsAda.fileName: "detained-appellant-mark-as-ada-notice"
+internalMarkAppealAsAda.templateName: ${IA_INTERNAL_MARK_APPEAL_AS_ADA_TEMPLATE:TB-IAC-LET-ENG-00008.docx}
+
+internalDecideAnAppellantApplicationDecisionGrantedLetter.contentType: application/pdf
+internalDecideAnAppellantApplicationDecisionGrantedLetter.fileExtension: PDF
+internalDecideAnAppellantApplicationDecisionGrantedLetter.fileName: "appellant-letter-application-granted"
+internalDecideAnAppellantApplicationDecisionGrantedLetter.templateName: ${IA_INTERNAL_DECIDE_AN_APPELLANT_APPLICATION_DECISION_GRANTED_LETTER_TEMPLATE:TB-IAC-LET-ENG-00015-granted.docx}
+
+internalDecideHomeOfficeApplicationDecisionGrantedLetter.contentType: application/pdf
+internalDecideHomeOfficeApplicationDecisionGrantedLetter.fileExtension: PDF
+internalDecideHomeOfficeApplicationDecisionGrantedLetter.fileName: "respondent-letter-application-granted"
+internalDecideHomeOfficeApplicationDecisionGrantedLetter.templateName: ${IA_INTERNAL_DECIDE_HOME_OFFICE_APPLICATION_DECISION_GRANTED_LETTER_TEMPLATE:TB-IAC-LET-ENG-00024.docx}
+
+internalDecideAnAppellantApplicationDecisionRefusedLetter.contentType: application/pdf
+internalDecideAnAppellantApplicationDecisionRefusedLetter.fileExtension: PDF
+internalDecideAnAppellantApplicationDecisionRefusedLetter.fileName: "appellant-letter-application-refused"
+internalDecideAnAppellantApplicationDecisionRefusedLetter.templateName: ${IA_INTERNAL_DECIDE_AN_APPLICATION_DECISION_REFUSED_LETTER_TEMPLATE:TB-IAC-LET-ENG-00016-refused.docx}
+
+internalDecideHomeOfficeApplicationDecisionRefusedLetter.contentType: application/pdf
+internalDecideHomeOfficeApplicationDecisionRefusedLetter.fileExtension: PDF
+internalDecideHomeOfficeApplicationDecisionRefusedLetter.fileName: "respondent-letter-application-refused"
+internalDecideHomeOfficeApplicationDecisionRefusedLetter.templateName: ${IA_INTERNAL_DECIDE_HOME_OFFICE_APPLICATION_DECISION_REFUSED_LETTER_TEMPLATE:TB-IAC-LET-ENG-00025.docx}
+
+internalDetainedApplyForFtpaRespondentLetter.contentType: application/pdf
+internalDetainedApplyForFtpaRespondentLetter.fileExtension: PDF
+internalDetainedApplyForFtpaRespondentLetter.fileName: "apply-for-ftpa-respondent-letter"
+internalDetainedApplyForFtpaRespondentLetter.templateName: ${IA_INTERNAL_DETAINED_APPLY_FOR_FTPA_RESPONDENT_LETTER_TEMPLATE:TB-IAC-LET-ENG-00009.docx}
+
+internalDetainedTransferOutOfAdaLetter.contentType: application/pdf
+internalDetainedTransferOutOfAdaLetter.fileExtension: PDF
+internalDetainedTransferOutOfAdaLetter.fileName: "detained-appellant-transferred-out-of-ada"
+internalDetainedTransferOutOfAdaLetter.templateName: ${IA_INTERNAL_DETAINED_TRANSFERRED_OUT_OF_ADA_LETTER_TEMPLATE:TB-IAC-DEC-ENG-00014.docx}
+
+internalApplyForFtpaAppellantLetter.contentType: application/pdf
+internalApplyForFtpaAppellantLetter.fileExtension: PDF
+internalApplyForFtpaAppellantLetter.fileName: "apply-for-ftpa-appellant-letter"
+internalApplyForFtpaAppellantLetter.templateName: ${IA_INTERNAL_APPLY_FOR_FTPA_APPELLANT_LETTER_TEMPLATE:TB-IAC-LET-ENG-00017.docx}
+
+internalAppellantFtpaDecidedGrantedLetter.contentType: application/pdf
+internalAppellantFtpaDecidedGrantedLetter.fileExtension: PDF
+internalAppellantFtpaDecidedGrantedLetter.fileName: "appellant-ftpa-decided-granted-letter"
+internalAppellantFtpaDecidedGrantedLetter.templateName: ${IA_INTERNAL_APPELLANT_FTPA_DECIDED_GRANTED_LETTER_TEMPLATE:TB-IAC-LET-ENG-00018.docx}
+
+internalDetainedHoFtpaDecidedGrantedLetter.contentType: application/pdf
+internalDetainedHoFtpaDecidedGrantedLetter.fileExtension: PDF
+internalDetainedHoFtpaDecidedGrantedLetter.fileName: "ho-ftpa-decided-granted-letter"
+internalDetainedHoFtpaDecidedGrantedLetter.templateName: ${IA_INTERNAL_DETAINED_HO_FTPA_DECIDED_GRANTED_LETTER_TEMPLATE:TB-IAC-LET-ENG-00019.docx}
+
+internalDetainedHoFtpaDecidedPartiallyGrantedLetter.contentType: application/pdf
+internalDetainedHoFtpaDecidedPartiallyGrantedLetter.fileExtension: PDF
+internalDetainedHoFtpaDecidedPartiallyGrantedLetter.fileName: "ho-ftpa-decided-partially-granted-letter"
+internalDetainedHoFtpaDecidedPartiallyGrantedLetter.templateName: ${IA_INTERNAL_DETAINED_HO_FTPA_DECIDED_PARTIALLY_GRANTED_LETTER_TEMPLATE:TB-IAC-LET-ENG-00021.docx}
+
+internalDetainedHoFtpaDecidedRefusedLetter.contentType: application/pdf
+internalDetainedHoFtpaDecidedRefusedLetter.fileExtension: PDF
+internalDetainedHoFtpaDecidedRefusedLetter.fileName: "ho-ftpa-decided-refused-letter"
+internalDetainedHoFtpaDecidedRefusedLetter.templateName: ${IA_INTERNAL_DETAINED_HO_FTPA_DECIDED_REFUSED_LETTER_TEMPLATE:TB-IAC-LET-ENG-00022.docx}
+
+internalAppellantFtpaDecidedPartiallyGrantedLetter.contentType: application/pdf
+internalAppellantFtpaDecidedPartiallyGrantedLetter.fileExtension: PDF
+internalAppellantFtpaDecidedPartiallyGrantedLetter.fileName: "appellant-ftpa-decided-partially-granted-letter"
+internalAppellantFtpaDecidedPartiallyGrantedLetter.templateName: ${IA_INTERNAL_APPELLANT_FTPA_DECIDED_PARTIALLY_GRANTED_LETTER_TEMPLATE:TB-IAC-LET-ENG-00020.docx}
+internalAppellantFtpaDecidedPartiallyGrantedLetter.ftpaAdaDueWorkingDays: 7
+internalAppellantFtpaDecidedPartiallyGrantedLetter.ftpaNonAdaDueCalendarDays: 14
+
+internalAppellantFtpaDecidedRefusedLetter.contentType: application/pdf
+internalAppellantFtpaDecidedRefusedLetter.fileExtension: PDF
+internalAppellantFtpaDecidedRefusedLetter.fileName: "appellant-ftpa-decided-refused-letter"
+internalAppellantFtpaDecidedRefusedLetter.templateName: ${IA_INTERNAL_APPELLANT_FTPA_DECIDED_REFUSED_LETTER_TEMPLATE:TB-IAC-LET-ENG-00023.docx}
+internalAppellantFtpaDecidedRefusedLetter.ftpaAdaDueWorkingDays: 7
+internalAppellantFtpaDecidedRefusedLetter.ftpaNonAdaDueCalendarDays: 14
+
+internalHearingAdjustmentsUpdated.contentType: application/pdf
+internalHearingAdjustmentsUpdated.fileExtension: PDF
+internalHearingAdjustmentsUpdated.fileName: "hearing-adjustments-updated-letter"
+internalHearingAdjustmentsUpdated.templateName: ${IA_INTERNAL_HEARING_ADJUSTMENTS_UPDATED_LETTER_TEMPLATE:TB-IAC-LET-ENG-00030.docx}
+
+internalDetainedMaintainCaseUnlinkAppeal.contentType:  application/pdf
+internalDetainedMaintainCaseUnlinkAppeal.fileExtension: PDF
+internalDetainedMaintainCaseUnlinkAppeal.fileName: "detained-appellant-maintain-case-unlink-appeal-notice"
+internalDetainedMaintainCaseUnlinkAppeal.templateName: ${IA_INTERNAL_DETAINED_MAINTAIN_CASE_UNLINK_APPEAL_TEMPLATE:TB-IAC-LET-ENG-00026.docx}
+
+internalUploadAdditionalEvidence.contentType:  application/pdf
+internalUploadAdditionalEvidence.fileExtension: PDF
+internalUploadAdditionalEvidence.fileName: "additional-evidence-uploaded-letter"
+internalUploadAdditionalEvidence.templateName: ${IA_INTERNAL_UPLOAD_ADDITIONAL_EVIDENCE_TEMPLATE:TB-IAC-LET-ENG-00031.docx}
+
+internalChangeHearingCentreLetter.contentType: application/pdf
+internalChangeHearingCentreLetter.fileExtension: PDF
+internalChangeHearingCentreLetter.fileName: "appellant-change-hearing-centre-letter"
+internalChangeHearingCentreLetter.templateName: ${IA_INTERNAL_CHANGE_HEARING_CENTRE_TEMPLATE:TB-IAC-LET-ENG-00032.docx}
+
+internalHomeOfficeUploadAdditionalAddendumEvidence.contentType:  application/pdf
+internalHomeOfficeUploadAdditionalAddendumEvidence.fileExtension: PDF
+internalHomeOfficeUploadAdditionalAddendumEvidence.fileName: "appellant letter_HO-evidence"
+internalHomeOfficeUploadAdditionalAddendumEvidence.templateName: ${IA_INTERNAL_HOME_OFFICE_UPLOAD_ADDITIONAL_ADDENDUM_EVIDENCE_TEMPLATE:TB-IAC-LET-ENG-00035.docx}
+
+internalLegalOfficerUploadAdditionalEvidence.contentType:  application/pdf
+internalLegalOfficerUploadAdditionalEvidence.fileExtension: PDF
+internalLegalOfficerUploadAdditionalEvidence.fileName: "appellant letter_LO-evidence"
+internalLegalOfficerUploadAdditionalEvidence.templateName: ${IA_INTERNAL_LEGAL_OFFICER_UPLOAD_ADDITIONAL_EVIDENCE_TEMPLATE:TB-IAC-LET-ENG-00036.docx}
+
+internalDetainedMaintainCaseLinkAppeal.contentType:  application/pdf
+internalDetainedMaintainCaseLinkAppeal.fileExtension: PDF
+internalDetainedMaintainCaseLinkAppeal.fileName: "detained-appellant-maintain-case-link-appeal-notice"
+internalDetainedMaintainCaseLinkAppeal.templateName: ${IA_INTERNAL_DETAINED_MAINTAIN_CASE_LINK_APPEAL_TEMPLATE:TB-IAC-LET-ENG-00033.docx}
+
+internalHomeOfficeAmendAppealResponse.contentType:  application/pdf
+internalHomeOfficeAmendAppealResponse.fileExtension: PDF
+internalHomeOfficeAmendAppealResponse.fileName: "home-office-amend-appeal-response"
+internalHomeOfficeAmendAppealResponse.templateName: ${IA_INTERNAL_HOME_OFFICE_AMEND_APPEAL_RESPONSE_TEMPLATE:TB-IAC-LET-ENG-00029.docx}
+
+internalNonStandardDirectionLetter.contentType: application/pdf
+internalNonStandardDirectionLetter.fileExtension: PDF
+internalNonStandardDirectionLetter.fileName: "non-standard-direction-to-appellant-letter"
+internalNonStandardDirectionLetter.templateName: ${IA_INTERNAL_NON_STANDARD_DIRECTION_TO_APPELLANT_LETTER_TEMPLATE:TB-IAC-LET-ENG-00028.docx}
+
+internalChangeDueDateLetter.contentType:  application/pdf
+internalChangeDueDateLetter.fileExtension: PDF
+internalChangeDueDateLetter.fileName: "appellant-change-direction-due-date-letter"
+internalChangeDueDateLetter.templateName: ${IA_INTERNAL_CHANGE_DUE_DATE_LETTER_TEMPLATE :TB-IAC-LET-ENG-00034.docx}
+
+internalDetainedEditAppeal.contentType:  application/pdf
+internalDetainedEditAppeal.fileExtension: PDF
+internalDetainedEditAppeal.fileName: "detained-appellant-edit-appeal-notice"
+internalDetainedEditAppeal.templateName: ${INTERNAL_EDIT_APPEAL_NOTICE_TEMPLATE:TB-IAC-LET-ENG-00038.docx}
+
+homeOfficeNonStandardDirectionLetter.contentType: application/pdf
+homeOfficeNonStandardDirectionLetter.fileExtension: PDF
+homeOfficeNonStandardDirectionLetter.fileName: "home-office-non-standard-direction-letter"
+homeOfficeNonStandardDirectionLetter.templateName: ${IA_HOME_OFFICE_NON_STANDARD_DIRECTION_LETTER:TB-IAC-LET-ENG-00041.docx}
+
+internalHoChangeDirectionDueDateLetter.contentType:  application/pdf
+internalHoChangeDirectionDueDateLetter.fileExtension: PDF
+internalHoChangeDirectionDueDateLetter.fileName: "internal-ho-change-direction-due-date-letter"
+internalHoChangeDirectionDueDateLetter.templateName: ${IA_INTERNAL_HO_CHANGE_DIRECTION_DUE_DATE_TEMPLATE:TB-IAC-LET-ENG-00037.docx}
+
+internalDetainedReinstateAppealLetter.contentType:  application/pdf
+internalDetainedReinstateAppealLetter.fileExtension: PDF
+internalDetainedReinstateAppealLetter.fileName: "internal-detained-reinstate-appeal-letter"
+internalDetainedReinstateAppealLetter.templateName: ${INTERNAL_REINSTATE_APPEAL_LETTER_TEMPLATE:TB-IAC-LET-ENG-00050.docx}
+
+internalDetainedAdjournHearingWithoutDateLetter.contentType:  application/pdf
+internalDetainedAdjournHearingWithoutDateLetter.fileExtension: PDF
+internalDetainedAdjournHearingWithoutDateLetter.fileName: "internal-detained-adjourn-hearing-without-date-letter"
+internalDetainedAdjournHearingWithoutDateLetter.templateName: ${INTERNAL_ADJOURN_HEARING_WITHOUT_DATE_LETTER_TEMPLATE:TB-IAC-LET-ENG-00040.docx}
+
+internalDetainedAppealSubmissionOutOfTimeWithExemptionLetter.contentType: application/pdf
+internalDetainedAppealSubmissionOutOfTimeWithExemptionLetter.fileExtension: PDF
+internalDetainedAppealSubmissionOutOfTimeWithExemptionLetter.fileName: "appeal-form"
+internalDetainedAppealSubmissionOutOfTimeWithExemptionLetter.templateName: ${IA_APPEAL_SUBMISSION_OUT_OF_TIME_WITH_EXEMPTION_TEMPLATE:TB-IAC-LET-ENG-00812.docx}
+
+internalDetainedAppealSubmissionInTimeWithFeeToPayLetter.contentType: application/pdf
+internalDetainedAppealSubmissionInTimeWithFeeToPayLetter.fileExtension: PDF
+internalDetainedAppealSubmissionInTimeWithFeeToPayLetter.fileName: "appeal-form"
+internalDetainedAppealSubmissionInTimeWithFeeToPayLetter.templateName: ${IA_APPEAL_SUBMISSION_IN_TIME_WITH_FEE_T_PAY_TEMPLATE:TB-IAC-LET-ENG-00816.docx}
+
+internalDetainedAppealRemissionGrantedInTimeLetter.contentType: application/pdf
+internalDetainedAppealRemissionGrantedInTimeLetter.fileExtension: PDF
+internalDetainedAppealRemissionGrantedInTimeLetter.fileName: "internal-detained-remission-granted-in-time-letter"
+internalDetainedAppealRemissionGrantedInTimeLetter.templateName: ${IA_INTERNAL_DETAINED_REMISSION_GRANTED_IN_TIME_LETTER:TB-IAC-LET-ENG-Internal-Case-Remission-Granted-In-Time.docx}
+
+internalDetainedOutOfTimeRemissionIrcPrisonLetter.contentType: application/pdf
+internalDetainedOutOfTimeRemissionIrcPrisonLetter.fileExtension: PDF
+internalDetainedOutOfTimeRemissionIrcPrisonLetter.fileName: "appeal-form"
+internalDetainedOutOfTimeRemissionIrcPrisonLetter.templateName: ${INTERNAL_DETAINED_OUT_OF_TIME_REMISSION_IRC_PRISON_TEMPLATE:TB-IAC-LET-ENG-Internal-Detained-late-with-remission-Submitted.docx}
+
+internalDetainedOutOfTimeRemissionGrantedIrcPrisonLetter.contentType: application/pdf
+internalDetainedOutOfTimeRemissionGrantedIrcPrisonLetter.fileExtension: PDF
+internalDetainedOutOfTimeRemissionGrantedIrcPrisonLetter.fileName: "appeal-form"
+internalDetainedOutOfTimeRemissionGrantedIrcPrisonLetter.templateName: ${INTERNAL_DETAINED_OUT_OF_TIME_REMISSION_GRANTED_IRC_PRISON_TEMPLATE:TB-IAC-LET-ENG-Internal-Case-Remission-Granted-Out-Of-Time.docx}
+
+internalDetainedOutOfTimeDecisionAllowedLetter.contentType: application/pdf
+internalDetainedOutOfTimeDecisionAllowedLetter.fileExtension: PDF
+internalDetainedOutOfTimeDecisionAllowedLetter.fileName: "appeal-form"
+internalDetainedOutOfTimeDecisionAllowedLetter.templateName: ${INTERNAL_DETAINED_OUT_OF_TIME_DECISION_ALLOWED_LETTER:TB-IAC-LET-ENG-00817.docx}
+
+internalDetainedAppealHoUploadBundleAppellantLetter.contentType: application/pdf
+internalDetainedAppealHoUploadBundleAppellantLetter.fileExtension: PDF
+internalDetainedAppealHoUploadBundleAppellantLetter.fileName: "internal-detained-ho-upload-bundle-appellant-letter"
+internalDetainedAppealHoUploadBundleAppellantLetter.templateName: ${IA_INTERNAL_DETAINED_HO_UPLOAD_BUNDLE_APPELLANT_LETTER:TB-IAC-LET-ENG-Internal-HO-Upload-Bundle-Appellant.docx}
+
+internalDetainedAppealSubmissionOutOfTimeWithFeeLetter.contentType: application/pdf
+internalDetainedAppealSubmissionOutOfTimeWithFeeLetter.fileExtension: PDF
+internalDetainedAppealSubmissionOutOfTimeWithFeeLetter.fileName: "appeal-form"
+internalDetainedAppealSubmissionOutOfTimeWithFeeLetter.templateName: ${IA_APPEAL_SUBMISSION_OUT_OF_TIME_WITH_FEE_TEMPLATE:TB-IAC-LET-ENG-00815.docx}
+
+detainedHearingAdjournedNoDateAppellantLetter.contentType: application/pdf
+detainedHearingAdjournedNoDateAppellantLetter.fileExtension: PDF
+detainedHearingAdjournedNoDateAppellantLetter.fileName: "detained-hearing-adjourned-no-date-appellant-letter"
+detainedHearingAdjournedNoDateAppellantLetter.templateName: ${IA_APPEAL_DETAINED_HEARING_ADJOURNED_NO_DATE_APPELLANT_LETTER:TB-IAC-LET-ENG-Detained-Hearing-Adjourned-No-Date-Appellant.docx}
+
+internalDetainedAppealRemissionPartiallyGrantedOrRefusedLetter.contentType: application/pdf
+internalDetainedAppealRemissionPartiallyGrantedOrRefusedLetter.fileExtension: PDF
+internalDetainedAppealRemissionPartiallyGrantedOrRefusedLetter.fileName: "appeal-form"
+internalDetainedAppealRemissionPartiallyGrantedOrRefusedLetter.templateName: ${IA_APPEAL_DETAINED_APPEAL_REMISSION_PARTIALLY_GRANTED_OR_REFUSED_TEMPLATE:TB-IAC-LET-ENG-00821.docx}
+
+internalDetainedLateRemissionPartiallyGrantedLetter.contentType: application/pdf
+internalDetainedLateRemissionPartiallyGrantedLetter.fileExtension: PDF
+internalDetainedLateRemissionPartiallyGrantedLetter.fileName: "appeal-form"
+internalDetainedLateRemissionPartiallyGrantedLetter.templateName: ${IA_APPEAL_DETAINED_LATE_REMISSION_PARTIALLY_GRANTED_TEMPLATE:TB-IAC-LET-ENG-Internal-Case-Late-Remission-Partially-Granted.docx}
+
+internalDetainedAppealUpdateTribunalDecisionRule31IrcPrisonLetter.contentType: application/pdf
+internalDetainedAppealUpdateTribunalDecisionRule31IrcPrisonLetter.fileExtension: PDF
+internalDetainedAppealUpdateTribunalDecisionRule31IrcPrisonLetter.fileName: "appeal-form"
+internalDetainedAppealUpdateTribunalDecisionRule31IrcPrisonLetter.templateName: ${INTERNAL_DETAINED_APPEAL_UPDATE_TRIBUNAL_DECISION_RULE_31_IRC_PRISON_LETTER:TB-IAC-LET-ENG-Internal-detained-update-tribunal-decision-rule-31-irc-prison.docx}
+
+internalDetainedLateRemissionGrantedLetter.contentType: application/pdf
+internalDetainedLateRemissionGrantedLetter.fileExtension: PDF
+internalDetainedLateRemissionGrantedLetter.fileName: "appeal-form"
+internalDetainedLateRemissionGrantedLetter.templateName: ${IA_APPEAL_DETAINED_LATE_REMISSION_GRANTED_TEMPLATE:TB-IAC-LET-ENG-Internal-Case-Late-Remission-Granted.docx}
+
+internalDetainedLateRemissionRefusedLetter.contentType: application/pdf
+internalDetainedLateRemissionRefusedLetter.fileExtension: PDF
+internalDetainedLateRemissionRefusedLetter.fileName: "late-remission-refused-letter"
+internalDetainedLateRemissionRefusedLetter.templateName: ${IA_APPEAL_DETAINED_LATE_REMISSION_REFUSED_TEMPLATE:TB-IAC-LET-ENG-Internal-Case-Late-Remission-Refused.docx}
+
+internalDetainedAppealSubmissionWithExemptionLetter.contentType: application/pdf
+internalDetainedAppealSubmissionWithExemptionLetter.fileExtension: PDF
+internalDetainedAppealSubmissionWithExemptionLetter.fileName: "appeal-form"
+internalDetainedAppealSubmissionWithExemptionLetter.templateName: ${IA_APPEAL_SUBMISSION_WITH_EXEMPTION_TEMPLATE:TB-IAC-LET-ENG-00818.docx}
+
+internalDetainedDecisionWithoutHearing.contentType: application/pdf
+internalDetainedDecisionWithoutHearing.fileExtension: PDF
+internalDetainedDecisionWithoutHearing.fileName: "internal-detained-decision-without-hearing-letter"
+internalDetainedDecisionWithoutHearing.templateName: ${IA_DECISION_WITHOUT_HEARING_TEMPLATE:TB-IAC-DEC-ENG-internal-decision-without-hearing.docx}
+
+internalDetainedIrcPrisonAppealDisposedUnderRule31Or32Ftpa.contentType: application/pdf
+internalDetainedIrcPrisonAppealDisposedUnderRule31Or32Ftpa.fileExtension: PDF
+internalDetainedIrcPrisonAppealDisposedUnderRule31Or32Ftpa.fileName: "ftp-disposed-of-under-rules-31-or-32-letter"
+internalDetainedIrcPrisonAppealDisposedUnderRule31Or32Ftpa.templateName: ${INTERNAL_DETAINED_IRC_PRISON_FTPA_DISPOSED_RULE_31_OR_32_LETTER:TB-IAC-LET-ENG-00825.docx}
+
+internalDetainedIrcPrisonUpdateFtpaDecisionLetter.contentType: application/pdf
+internalDetainedIrcPrisonUpdateFtpaDecisionLetter.fileExtension: PDF
+internalDetainedIrcPrisonUpdateFtpaDecisionLetter.fileName: "ftpa-decision-updated-letter"
+internalDetainedIrcPrisonUpdateFtpaDecisionLetter.templateName: ${INTERNAL_DETAINED_IRC_PRISON_UPDATE_FTPA_DECISION_LETTER:TB-IAC-LET-ENG-Internal-detained-update-ftpa-decision-rule-31-irc-prison.docx}
+
+internalDetainedAppealRemittedAipIrcPrisonLetter.contentType: application/pdf
+internalDetainedAppealRemittedAipIrcPrisonLetter.fileExtension: PDF
+internalDetainedAppealRemittedAipIrcPrisonLetter.fileName: "appeal-form"
+internalDetainedAppealRemittedAipIrcPrisonLetter.templateName: ${IA_APPEAL_DETAINED_REMITTED_AIP_TEMPLATE:TB-IAC-LET-ENG-Internal-detained-mark-appeal-remitted-aip-manual-irc-prison.docx}
+
+internalEndAppealLetter.contentType:  application/pdf
+internalEndAppealLetter.fileExtension: PDF
+internalEndAppealLetter.fileName: "internal-end-appeal-letter"
+internalEndAppealLetter.templateName: ${INTERNAL_END_APPEAL_LETTER_TEMPLATE:TB-IAC-LET-ENG-Internal-End-Appeal.docx}
+
+internalEndAppealLetterWithAttachment.fileExtension: PDF
+internalEndAppealLetterWithAttachment.fileName: "internal-end-appeal-letter-with-attachment"
+
+internalEndAppealDetWithAttachment.fileExtension: PDF
+internalEndAppealDetWithAttachment.fileName: "internal-end-appeal-det-with-attachment"
+
+internalEditCaseListingLetter.contentType:  application/pdf
+internalEditCaseListingLetter.fileExtension: PDF
+internalEditCaseListingLetter.fileName: "internal-edit-case-listing-letter"
+internalEditCaseListingLetter.templateName: ${INTERNAL_END_APPEAL_LETTER_TEMPLATE:TB-IAC-LET-ENG-Internal-Edit-Case-Listing.docx}
+
+internalEditCaseListingForIrcAndPrisonLetter.contentType:  application/pdf
+internalEditCaseListingForIrcAndPrisonLetter.fileExtension: PDF
+internalEditCaseListingForIrcAndPrisonLetter.fileName: "internal-edit-case-listing-for-prison-and-irc-letter"
+internalEditCaseListingForIrcAndPrisonLetter.templateName: ${INTERNAL_END_APPEAL_LETTER_TEMPLATE:TB-IAC-LET-ENG-00835.docx}
+
+internalEditCaseListingLetterWithAttachment.fileExtension: PDF
+internalEditCaseListingLetterWithAttachment.fileName: "internal-edit-case-listing-letter-with-attachment"
+
+internalOutOfTimeDecisionLetter.contentType:  application/pdf
+internalOutOfTimeDecisionLetter.fileExtension: PDF
+internalOutOfTimeDecisionLetter.fileName: "internal-out-of-time-decision-letter"
+internalOutOfTimeDecisionLetter.templateName: ${INTERNAL_OUT_OF_TIME_DECISION_LETTER_TEMPLATE:TB-IAC-LET-ENG-Internal-record-out-time-decision-final.docx}
+
+internalOutOfTimeDecisionLetterWithAttachment.fileExtension: PDF
+internalOutOfTimeDecisionLetterWithAttachment.fileName: "internal-out-of-time-decision-letter-with-attachment"
+
+internalCaseListedLetter.contentType:  application/pdf
+internalCaseListedLetter.fileExtension: PDF
+internalCaseListedLetter.fileName: "internal-case-listed-letter"
+internalCaseListedLetter.templateName: ${INTERNAL_CASE_LISTED_LETTER_TEMPLATE:TB-IAC-LET-ENG-Internal-Case-Listed.docx}
+internalCaseListedLetter24Weeks.templateName: ${INTERNAL_CASE_LISTED_LETTER_TEMPLATE:TB-IAC-LET-ENG-Internal-24Weeks-Case-Listed.docx}
+internalCaseListed24WeeksLrLetter.fileName: "internal-case-listed-24-weeks-letter"
+
+internalCmrListingLetter.contentType:  application/pdf
+internalCmrListingLetter.fileExtension: PDF
+internalCmrListingLetter.fileName: "internal-cmr-listing-letter"
+internalCmrListingLetter.templateName: ${INTERNAL_CASE_LISTED_LETTER_TEMPLATE:TB-IAC-LET-ENG-Internal-CMR-Listing.docx}
+
+internalCmrListingLrLetter.contentType:  application/pdf
+internalCmrListingLrLetter.fileExtension: PDF
+internalCmrListingLrLetter.fileName: "internal-cmr-listing-lr-letter"
+internalCmrListingLrLetter.templateName: ${INTERNAL_CASE_LISTED_LETTER_TEMPLATE:TB-IAC-LET-ENG-Internal-CMR-Listing.docx}
+
+internalCmrReListingLetter.contentType:  application/pdf
+internalCmrReListingLetter.fileExtension: PDF
+internalCmrReListingLetter.fileName: "internal-cmr-relisting-letter"
+internalCmrReListingLetter.templateName: ${INTERNAL_CMR_RE_LISTING_LETTER_TEMPLATE:TB-IAC-LET-ENG-Internal-Edit-Case-Listing.docx}
+
+internalCmrReListingLrLetter.contentType:  application/pdf
+internalCmrReListingLrLetter.fileExtension: PDF
+internalCmrReListingLrLetter.fileName: "internal-cmr-relisting-lr-letter"
+internalCmrReListingLrLetter.templateName: ${INTERNAL_CMR_RE_LISTING_LETTER_TEMPLATE:TB-IAC-LET-ENG-Internal-Edit-Case-Listing.docx}
+
+cmrCancelledAppellantManualLetter.contentType:  application/pdf
+cmrCancelledAppellantManualLetter.fileExtension: PDF
+cmrCancelledAppellantManualLetter.fileName: "cmr-cancelled_aip_letter"
+cmrCancelledAppellantManualLetter.templateName: ${CMR_CANCELLED_AIP_MANUAL_LETTER_TEMPLATE:TB-IAC-LET-ENG-CRM-Cancelled-AIP-Manual.docx}
+
+cmrCancelledAppellantDetainedLetter.contentType:  application/pdf
+cmrCancelledAppellantDetainedLetter.fileExtension: PDF
+cmrCancelledAppellantDetainedLetter.fileName: "cmr-cancelled_detained_letter"
+cmrCancelledAppellantDetainedLetter.templateName: ${CMR_CANCELLED_DETAINED_LETTER_TEMPLATE:TB-IAC-LET-ENG-CMR-Cancelled-Detained-Prison-Irc.docx}
+
+cmrCancelledLrManualLetter.contentType:  application/pdf
+cmrCancelledLrManualLetter.fileExtension: PDF
+cmrCancelledLrManualLetter.fileName: "cmr-cancelled_lr_letter"
+cmrCancelledLrManualLetter.templateName: ${CRM_CANCELLED_LR_MANUAL_LETTER_TEMPLATE:TB-IAC-LET-ENG-CRM-Cancelled-AIP-Manual.docx}
+
+internalCaseListedLetterWithAttachment.fileExtension: PDF
+internalCaseListedLetterWithAttachment.fileName: "internal-case-listed-letter-with-attachment"
+
+internalCmrListingLetterWithAttachment.fileExtension: PDF
+internalCmrListingLetterWithAttachment.fileName: "internal-cmr-listing-letter-with-attachment"
+
+internalCmrListingLrLetterWithAttachment.fileExtension: PDF
+internalCmrListingLrLetterWithAttachment.fileName: "internal-cmr-listing-appellant-lr-letter-with-attachment"
+
+internalCmrReListingLetterWithAttachment.fileExtension: PDF
+internalCmrReListingLetterWithAttachment.fileName: "internal-cmr-relisting-letter-with-attachment"
+
+internalCmrReListingLrLetterWithAttachment.fileExtension: PDF
+internalCmrReListingLrLetterWithAttachment.fileName: "internal-cmr-relisting-appellant-lr-letter-with-attachment"
+internalRefusalOfRemoval24wTimeframeApplicationLetter.contentType:  application/pdf
+internalRefusalOfRemoval24wTimeframeApplicationLetter.fileExtension: PDF
+internalRefusalOfRemoval24wTimeframeApplicationLetter.fileName: "internal-refusal-of-removal-24w-timeframe-application-letter"
+internalRefusalOfRemoval24wTimeframeApplicationLetter.templateName: ${INTERNAL_REFUSAL_OF_REMOVAL_24W_LETTER_TEMPLATE:TB-IAC-LET-ENG-Internal-Application-Refusal-Remove-stf24w.docx}
+
+internalRemove24wTimeframeLetter.contentType:  application/pdf
+internalRemove24wTimeframeLetter.fileExtension: PDF
+internalRemove24wTimeframeLetter.fileName: "internal-remove-24w-timeframe-letter"
+internalRemove24wTimeframeLetter.templateName: ${INTERNAL_REMOVE_24W_LETTER_TEMPLATE:TB-IAC-LET-ENG-Internal-Remove-statutory-timeframe.docx}
+
+internalRefusalOfRemoval24wTimeframeApplicationLetterWithAttachment.fileExtension: PDF
+internalRefusalOfRemoval24wTimeframeApplicationLetterWithAttachment.fileName: "internal-refusal-of-removal-of-24w-timeframe-with-attachment"
+
+internalRemove24wTimeframeLetterWithAttachment.fileExtension: PDF
+internalRemove24wTimeframeLetterWithAttachment.fileName: "internal-remove-24w-timeframe-with-attachment"
+
+detainedLegalRepRemovedIrcPrisonLetter.contentType: application/pdf
+detainedLegalRepRemovedIrcPrisonLetter.fileExtension: PDF
+detainedLegalRepRemovedIrcPrisonLetter.fileName: "appeal-form"
+detainedLegalRepRemovedIrcPrisonLetter.templateName: ${DETAINED_LEGAL_REP_REMOVED_IRC_PRISON_LETTER_TEMPLATE:TB-IAC-LET-ENG-legal-rep-removed.docx}
+
+homeOfficeApplicationDecidedLetter.contentType: application/pdf
+homeOfficeApplicationDecidedLetter.fileExtension: PDF
+homeOfficeApplicationDecidedLetter.fileName: "home-office-application-decided-letter"
+homeOfficeApplicationDecidedLetter.templateName: ${HOME_OFFICE_APPLICATION_DECIDED_LETTER_TEMPLATE:TB-IAC-LET-ENG-00828.docx}
+
+aipmPrisonIrcReinstateAppealLetter.contentType:  application/pdf
+aipmPrisonIrcReinstateAppealLetter.fileExtension: PDF
+aipmPrisonIrcReinstateAppealLetter.fileName: "aipm-detained-in-irc-prison-reinstate-appeal-letter"
+aipmPrisonIrcReinstateAppealLetter.templateName: ${AIPM_PRISON_IRC_REINSTATE_APPEAL:TB-IAC-LET-ENG-00831.docx}
+
+bailNoticeOfHearing.contentType: application/pdf
+bailNoticeOfHearing.fileExtension: PDF
+bailNoticeOfHearing.fileName: "hearing-notice"
+bailNoticeOfHearingRelisting.templateName: ${IA_BAIL_NOTICE_OF_HEARING_RELISTING_TEMPLATE:TB-IAC-HNO-ENG-bails-notice-of-hearings-relisted.docx}
+bailNoticeOfHearingConditionalBailRelisting.templateName: ${IA_BAIL_NOTICE_OF_HEARING_RELISTING_TEMPLATE:TB-IAC-HNO-ENG-bails-notice-of-hearings-relisted-conditional-bail.docx}
+bailNoticeOfHearingInitialListing.templateName: ${IA_BAIL_NOTICE_OF_HEARING_INITIAL_LISTING_TEMPLATE:TB-IAC-HNO-ENG-Bails-Notice-of-Hearing.docx}
+
+stf24WeeksCaseReview.contentType:  application/pdf
+stf24WeeksCaseReview.fileExtension: PDF
+stf24WeeksCaseReview.fileName: "stf-24weeks-timeline-directions-appellant-document"
+stf24WeeksCaseReview.templateName: ${AIPM_PRISON_STD_STF24_WEEKS_CASE_REVIEW:TB-IAC-STD-ENG-001-StfTwentyFourWeeks-Review-Appellant-v3.docx}
+
+stf24WeeksRemovalDecision.contentType:  application/pdf
+stf24WeeksRemovalDecision.fileExtension: PDF
+stf24WeeksRemovalDecision.fileName: "stf-24weeks-removal-notice-of-decision"
+stf24WeeksRemovalDecision.templateName: ${STF24_WEEKS_REMOVAL_DECISION_DOCUMENT:TB-IAC-DEC-ENG-02000.docx}
+
+stf24WeeksHearingNoticeDocument.contentType: application/pdf
+stf24WeeksHearingNoticeDocument.fileExtension: PDF
+stf24WeeksHearingNoticeDocument.fileName: "stf-24weeks-hearing-notice"
+stf24WeeksHearingNoticeDocument.templateName: ${STF24_WEEKS_IA_HEARING_NOTICE_TEMPLATE:TB-IAC-HNO-ENG-00072-STF24W-V2.docx}
+
+ccdGatewayUrl: ${CCD_GW_URL:http://localhost:3453}
+
+docmosis.accessKey: ${DOCMOSIS_ACCESS_KEY}
+docmosis.endpoint: ${DOCMOSIS_ENDPOINT}
+docmosis.render.uri: ${DOCMOSIS_RENDER_URL:/rs/render}
+docmosis.status.uri: ${DOCMOSIS_STATUS_URL:/rs/status}
+docmosis.convert.uri: ${DOCMOSIS_CONVERT_URL:/rs/convert}
+
+
+emBundler.url: ${EM_BUNDLER_URL:http://localhost:4623}
+emBundler.stitch.uri: ${EM_BUNDLER_STITCH_URI:/api/stitch-ccd-bundles}
+emBundler.stitch.async.uri: ${EM_BUNDLER_STITCH_ASYNC_URI:/api/new-bundle}
+
+featureFlag:
+  isEmStitchingEnabled: ${IA_EM_STITCHING_ENABLED:true}
+
+tsvStringsFileLocation: strings.tsv
+
+ia_system_user: ${IA_SYSTEM_USERNAME:system-user}
+ia_system_user_password: ${IA_SYSTEM_PASSWORD:system-password}
+
+security:
+  anonymousPaths:
+    - "/"
+    - "/health"
+    - "/health/liveness"
+    - "/health/readiness"
+    - "/loggers/**"
+    - "/swagger-ui.html"
+    - "/swagger-ui/**"
+    - "/v3/api-docs/**"
+    - "/favicon.ico"
+  authorisedRoles:
+    - "caseworker-ia"
+    - "citizen"
+  roleEventAccess:
+    caseworker-approver:
+      - "removeRepresentation"
+      - "removeLegalRepresentative"
+    caseworker-ia-legalrep-solicitor:
+      - "startAppeal"
+      - "editAppeal"
+      - "submitAppeal"
+      - "buildCase"
+      - "submitCase"
+      - "uploadAdditionalEvidence"
+      - "draftHearingRequirements"
+      - "payAndSubmitAppeal"
+      - "submitApplication"
+      - "makeNewApplication"
+      - "requestHearingRequirementsFeature"
+      - "applyForFTPAAppellant"
+      - "removeRepresentation"
+    tribunal-caseworker:
+      - "sendDirection"
+      - "changeDirectionDueDate"
+      - "requestCaseEdit"
+      - "requestHearingRequirements"
+      - "requestRespondentEvidence"
+      - "uploadRespondentEvidence"
+      - "requestRespondentReview"
+      - "addAppealResponse"
+      - "createCaseSummary"
+      - "generateUpdatedHearingBundle"
+      - "generateDecisionAndReasons"
+      - "sendDecisionAndReasons"
+      - "editCaseListing"
+      - "endAppeal"
+      - "updateHearingRequirements"
+      - "adjournHearingWithoutDate"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "generateHearingBundle"
+      - "customiseHearingBundle"
+      - "recordAdjournmentDetails"
+      - "requestCaseBuilding"
+      - "asyncStitchingComplete"
+      - "recordOutOfTimeDecision"
+      - "markAppealPaid"
+      - "decisionWithoutHearing"
+      - "requestResponseReview"
+      - "requestHearingRequirementsFeature"
+      - "markAppealAsAda"
+      - "decideAnApplication"
+      - "transferOutOfAda"
+      - "maintainCaseLinks"
+      - "changeHearingCentre"
+      - "createCaseLink"
+      - "requestResponseAmend"
+      - "uploadAddendumEvidence"
+      - "reinstateAppeal"
+      - "UpdateHearingAdjustments"
+      - "buildCase"
+      - "listCase"
+      - "cmrListing"
+      - "cmrReListing"
+      - "draftHearingRequirements"
+      - "manageFeeUpdate"
+      - "updateTribunalDecision"
+      - "removeLegalRepresentative"
+      - "removeStatutoryTimeframe24Weeks"
+      - "completeCaseReview"
+      - "sendLateTimelineNotice"
+    challenged-access-legal-operations:
+      - "sendDirection"
+      - "changeDirectionDueDate"
+      - "requestCaseEdit"
+      - "requestHearingRequirements"
+      - "requestRespondentEvidence"
+      - "uploadRespondentEvidence"
+      - "requestRespondentReview"
+      - "addAppealResponse"
+      - "createCaseSummary"
+      - "generateUpdatedHearingBundle"
+      - "generateDecisionAndReasons"
+      - "sendDecisionAndReasons"
+      - "editCaseListing"
+      - "endAppeal"
+      - "updateHearingRequirements"
+      - "adjournHearingWithoutDate"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "generateHearingBundle"
+      - "customiseHearingBundle"
+      - "recordAdjournmentDetails"
+      - "requestCaseBuilding"
+      - "asyncStitchingComplete"
+      - "recordOutOfTimeDecision"
+      - "markAppealPaid"
+      - "decisionWithoutHearing"
+      - "requestResponseReview"
+      - "requestHearingRequirementsFeature"
+      - "markAppealAsAda"
+      - "decideAnApplication"
+      - "transferOutOfAda"
+      - "maintainCaseLinks"
+      - "changeHearingCentre"
+      - "createCaseLink"
+      - "requestResponseAmend"
+      - "uploadAddendumEvidence"
+      - "reinstateAppeal"
+      - "UpdateHearingAdjustments"
+      - "buildCase"
+      - "listCase"
+      - "cmrListing"
+      - "cmrReListing"
+      - "draftHearingRequirements"
+      - "manageFeeUpdate"
+      - "updateTribunalDecision"
+      - "removeLegalRepresentative"
+      - "removeStatutoryTimeframe24Weeks"
+      - "completeCaseReview"
+      - "sendLateTimelineNotice"
+    senior-tribunal-caseworker:
+      - "sendDirection"
+      - "changeDirectionDueDate"
+      - "requestCaseEdit"
+      - "requestHearingRequirements"
+      - "requestRespondentEvidence"
+      - "uploadRespondentEvidence"
+      - "requestRespondentReview"
+      - "addAppealResponse"
+      - "createCaseSummary"
+      - "generateUpdatedHearingBundle"
+      - "generateDecisionAndReasons"
+      - "sendDecisionAndReasons"
+      - "editCaseListing"
+      - "endAppeal"
+      - "updateHearingRequirements"
+      - "adjournHearingWithoutDate"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "generateHearingBundle"
+      - "customiseHearingBundle"
+      - "recordAdjournmentDetails"
+      - "requestCaseBuilding"
+      - "asyncStitchingComplete"
+      - "recordOutOfTimeDecision"
+      - "markAppealPaid"
+      - "decisionWithoutHearing"
+      - "requestResponseReview"
+      - "requestHearingRequirementsFeature"
+      - "markAppealAsAda"
+      - "decideAnApplication"
+      - "transferOutOfAda"
+      - "maintainCaseLinks"
+      - "changeHearingCentre"
+      - "createCaseLink"
+      - "requestResponseAmend"
+      - "uploadAddendumEvidence"
+      - "reinstateAppeal"
+      - "UpdateHearingAdjustments"
+      - "buildCase"
+      - "listCase"
+      - "cmrListing"
+      - "cmrReListing"
+      - "draftHearingRequirements"
+      - "manageFeeUpdate"
+      - "updateTribunalDecision"
+      - "removeLegalRepresentative"
+      - "removeStatutoryTimeframe24Weeks"
+      - "completeCaseReview"
+      - "sendLateTimelineNotice"
+    # These events are used by the bails service, they will need to be migrated to the admin access management roles - see DIAC-855
+    caseworker-ia-admofficer:
+      - "submitApplication"
+      - "recordTheDecision"
+      - "endApplication"
+      - "makeNewApplication"
+      - "editBailApplicationAfterSubmit"
+      - "uploadSignedDecisionNotice"
+      - "uploadSignedDecisionNoticeConditionalGrant"
+      - "caseListing"
+      - "cmrListing"
+      - "cmrReListing"
+      - "removeRepresentation"
+      - "removeLegalRepresentative"
+      - "markAppealAsRemitted"
+      - "saveNotificationsToDataBail"
+    hearing-centre-admin:
+      - "listCase"
+      - "cmrListing"
+      - "cmrReListing"
+      - "submitAppeal"
+      - "editAppeal"
+      - "draftHearingRequirements"
+      - "buildCase"
+      - "submitCase"
+      - "generateHearingBundle"
+      - "uploadAdditionalEvidence"
+      - "editCaseListing"
+      - "sendDecisionAndReasons"
+      - "adjournHearingWithoutDate"
+      - "listCma"
+      - "endAppeal"
+      - "generateUpperTribunalBundle"
+      - "recordAdjournmentDetails"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "markAppealPaid"
+      - "decisionWithoutHearing"
+      - "recordRemissionDecision"
+      - "markAppealAsAda"
+      - "applyForFTPAAppellant"
+      - "maintainCaseLinks"
+      - "uploadAddendumEvidenceAdminOfficer"
+      - "createCaseLink"
+      - "reinstateAppeal"
+      - "buildCase"
+      - "asyncStitchingComplete"
+      - "saveNotificationsToData"
+      - "manageFeeUpdate"
+      - "removeLegalRepresentative"
+      - "removeStatutoryTimeframe24Weeks"
+      - "requestRespondentEvidence"
+      - "cmrHearingCancelled"
+    ctsc:
+      - "listCase"
+      - "cmrListing"
+      - "cmrReListing"
+      - "submitAppeal"
+      - "editAppeal"
+      - "draftHearingRequirements"
+      - "buildCase"
+      - "submitCase"
+      - "generateHearingBundle"
+      - "uploadAdditionalEvidence"
+      - "editCaseListing"
+      - "sendDecisionAndReasons"
+      - "adjournHearingWithoutDate"
+      - "listCma"
+      - "endAppeal"
+      - "generateUpperTribunalBundle"
+      - "recordAdjournmentDetails"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "markAppealPaid"
+      - "decisionWithoutHearing"
+      - "recordRemissionDecision"
+      - "markAppealAsAda"
+      - "applyForFTPAAppellant"
+      - "maintainCaseLinks"
+      - "uploadAddendumEvidenceAdminOfficer"
+      - "createCaseLink"
+      - "reinstateAppeal"
+      - "buildCase"
+      - "asyncStitchingComplete"
+      - "saveNotificationsToData"
+      - "manageFeeUpdate"
+      - "removeLegalRepresentative"
+      - "removeStatutoryTimeframe24Weeks"
+      - "requestRespondentEvidence"
+      - "cmrHearingCancelled"
+    ctsc-team-leader:
+      - "listCase"
+      - "cmrListing"
+      - "cmrReListing"
+      - "submitAppeal"
+      - "editAppeal"
+      - "draftHearingRequirements"
+      - "buildCase"
+      - "submitCase"
+      - "generateHearingBundle"
+      - "uploadAdditionalEvidence"
+      - "editCaseListing"
+      - "sendDecisionAndReasons"
+      - "adjournHearingWithoutDate"
+      - "listCma"
+      - "endAppeal"
+      - "generateUpperTribunalBundle"
+      - "recordAdjournmentDetails"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "markAppealPaid"
+      - "decisionWithoutHearing"
+      - "recordRemissionDecision"
+      - "markAppealAsAda"
+      - "applyForFTPAAppellant"
+      - "maintainCaseLinks"
+      - "uploadAddendumEvidenceAdminOfficer"
+      - "createCaseLink"
+      - "reinstateAppeal"
+      - "cmrHearingCancelled"
+      - "buildCase"
+      - "asyncStitchingComplete"
+      - "saveNotificationsToData"
+      - "manageFeeUpdate"
+      - "removeLegalRepresentative"
+      - "removeStatutoryTimeframe24Weeks"
+      - "requestRespondentEvidence"
+    national-business-centre:
+      - "listCase"
+      - "cmrListing"
+      - "cmrReListing"
+      - "submitAppeal"
+      - "editAppeal"
+      - "draftHearingRequirements"
+      - "buildCase"
+      - "submitCase"
+      - "generateHearingBundle"
+      - "uploadAdditionalEvidence"
+      - "editCaseListing"
+      - "sendDecisionAndReasons"
+      - "adjournHearingWithoutDate"
+      - "listCma"
+      - "endAppeal"
+      - "generateUpperTribunalBundle"
+      - "recordAdjournmentDetails"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "markAppealPaid"
+      - "decisionWithoutHearing"
+      - "recordRemissionDecision"
+      - "markAppealAsAda"
+      - "applyForFTPAAppellant"
+      - "cmrHearingCancelled"
+      - "maintainCaseLinks"
+      - "uploadAddendumEvidenceAdminOfficer"
+      - "createCaseLink"
+      - "reinstateAppeal"
+      - "buildCase"
+      - "asyncStitchingComplete"
+      - "saveNotificationsToData"
+      - "manageFeeUpdate"
+      - "removeLegalRepresentative"
+      - "removeStatutoryTimeframe24Weeks"
+      - "requestRespondentEvidence"
+    challenged-access-ctsc:
+      - "listCase"
+      - "cmrListing"
+      - "cmrReListing"
+      - "submitAppeal"
+      - "editAppeal"
+      - "draftHearingRequirements"
+      - "buildCase"
+      - "submitCase"
+      - "generateHearingBundle"
+      - "uploadAdditionalEvidence"
+      - "editCaseListing"
+      - "sendDecisionAndReasons"
+      - "adjournHearingWithoutDate"
+      - "listCma"
+      - "endAppeal"
+      - "generateUpperTribunalBundle"
+      - "recordAdjournmentDetails"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "markAppealPaid"
+      - "decisionWithoutHearing"
+      - "recordRemissionDecision"
+      - "markAppealAsAda"
+      - "applyForFTPAAppellant"
+      - "maintainCaseLinks"
+      - "uploadAddendumEvidenceAdminOfficer"
+      - "createCaseLink"
+      - "reinstateAppeal"
+      - "buildCase"
+      - "asyncStitchingComplete"
+      - "saveNotificationsToData"
+      - "cmrHearingCancelled"
+      - "manageFeeUpdate"
+      - "removeLegalRepresentative"
+      - "removeStatutoryTimeframe24Weeks"
+      - "requestRespondentEvidence"
+    challenged-access-admin:
+      - "listCase"
+      - "cmrListing"
+      - "cmrReListing"
+      - "submitAppeal"
+      - "editAppeal"
+      - "draftHearingRequirements"
+      - "buildCase"
+      - "submitCase"
+      - "generateHearingBundle"
+      - "uploadAdditionalEvidence"
+      - "editCaseListing"
+      - "sendDecisionAndReasons"
+      - "adjournHearingWithoutDate"
+      - "listCma"
+      - "endAppeal"
+      - "generateUpperTribunalBundle"
+      - "recordAdjournmentDetails"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "markAppealPaid"
+      - "decisionWithoutHearing"
+      - "recordRemissionDecision"
+      - "markAppealAsAda"
+      - "applyForFTPAAppellant"
+      - "cmrHearingCancelled"
+      - "maintainCaseLinks"
+      - "uploadAddendumEvidenceAdminOfficer"
+      - "createCaseLink"
+      - "reinstateAppeal"
+      - "buildCase"
+      - "asyncStitchingComplete"
+      - "saveNotificationsToData"
+      - "manageFeeUpdate"
+      - "removeLegalRepresentative"
+      - "removeStatutoryTimeframe24Weeks"
+      - "requestRespondentEvidence"
+    citizen:
+      - "startAppeal"
+      - "editAppeal"
+      - "uploadAdditionalEvidence"
+      - "submitAppeal"
+      - "submitCmaRequirements"
+      - "submitReasonsForAppeal"
+      - "submitClarifyingQuestionAnswers"
+      - "draftHearingRequirements"
+      - "applyForFTPAAppellant"
+    caseworker-ia-iacjudge:
+      - "sendDirection"
+      - "generateDecisionAndReasons"
+      - "endAppeal"
+      - "sendDecisionAndReasons"
+      - "updateHearingRequirements"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "generateUpperTribunalBundle"
+      - "updateTribunalDecision"
+      - "updateFtpaDecision"
+      - "adaSuitabilityReview"
+      - "generateHearingBundle"
+      - "decideAnApplication"
+      - "transferOutOfAda"
+      - "residentJudgeFtpaDecision"
+      - "maintainCaseLinks"
+      - "createCaseLink"
+      - "changeDirectionDueDate"
+      - "reinstateAppeal"
+      - "UpdateHearingAdjustments"
+      - "asyncStitchingComplete"
+      - "decideFtpaApplication"
+      - "recordTheDecision"
+      - "endApplication"
+      - "uploadSignedDecisionNotice"
+      - "removeStatutoryTimeframe24Weeks"
+      - "uploadSignedDecisionNoticeConditionalGrant"
+    judge:
+      - "sendDirection"
+      - "generateDecisionAndReasons"
+      - "endAppeal"
+      - "sendDecisionAndReasons"
+      - "updateHearingRequirements"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "generateUpperTribunalBundle"
+      - "updateTribunalDecision"
+      - "updateFtpaDecision"
+      - "adaSuitabilityReview"
+      - "generateHearingBundle"
+      - "decideAnApplication"
+      - "transferOutOfAda"
+      - "residentJudgeFtpaDecision"
+      - "maintainCaseLinks"
+      - "createCaseLink"
+      - "changeDirectionDueDate"
+      - "reinstateAppeal"
+      - "UpdateHearingAdjustments"
+      - "asyncStitchingComplete"
+      - "removeStatutoryTimeframe24Weeks"
+      - "decideFtpaApplication"
+    senior-judge:
+      - "sendDirection"
+      - "generateDecisionAndReasons"
+      - "endAppeal"
+      - "sendDecisionAndReasons"
+      - "updateHearingRequirements"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "generateUpperTribunalBundle"
+      - "updateTribunalDecision"
+      - "updateFtpaDecision"
+      - "adaSuitabilityReview"
+      - "generateHearingBundle"
+      - "decideAnApplication"
+      - "transferOutOfAda"
+      - "residentJudgeFtpaDecision"
+      - "maintainCaseLinks"
+      - "createCaseLink"
+      - "changeDirectionDueDate"
+      - "reinstateAppeal"
+      - "UpdateHearingAdjustments"
+      - "asyncStitchingComplete"
+      - "removeStatutoryTimeframe24Weeks"
+      - "decideFtpaApplication"
+    leadership-judge:
+      - "sendDirection"
+      - "generateDecisionAndReasons"
+      - "endAppeal"
+      - "sendDecisionAndReasons"
+      - "updateHearingRequirements"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "generateUpperTribunalBundle"
+      - "updateTribunalDecision"
+      - "updateFtpaDecision"
+      - "adaSuitabilityReview"
+      - "generateHearingBundle"
+      - "decideAnApplication"
+      - "transferOutOfAda"
+      - "residentJudgeFtpaDecision"
+      - "maintainCaseLinks"
+      - "createCaseLink"
+      - "changeDirectionDueDate"
+      - "reinstateAppeal"
+      - "UpdateHearingAdjustments"
+      - "asyncStitchingComplete"
+      - "removeStatutoryTimeframe24Weeks"
+      - "decideFtpaApplication"
+    fee-paid-judge:
+      - "sendDirection"
+      - "generateDecisionAndReasons"
+      - "endAppeal"
+      - "sendDecisionAndReasons"
+      - "updateHearingRequirements"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "generateUpperTribunalBundle"
+      - "updateTribunalDecision"
+      - "updateFtpaDecision"
+      - "adaSuitabilityReview"
+      - "generateHearingBundle"
+      - "decideAnApplication"
+      - "transferOutOfAda"
+      - "residentJudgeFtpaDecision"
+      - "maintainCaseLinks"
+      - "createCaseLink"
+      - "changeDirectionDueDate"
+      - "reinstateAppeal"
+      - "UpdateHearingAdjustments"
+      - "asyncStitchingComplete"
+      - "removeStatutoryTimeframe24Weeks"
+      - "decideFtpaApplication"
+    lead-judge:
+      - "sendDirection"
+      - "generateDecisionAndReasons"
+      - "endAppeal"
+      - "sendDecisionAndReasons"
+      - "updateHearingRequirements"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "generateUpperTribunalBundle"
+      - "updateTribunalDecision"
+      - "updateFtpaDecision"
+      - "adaSuitabilityReview"
+      - "generateHearingBundle"
+      - "decideAnApplication"
+      - "transferOutOfAda"
+      - "residentJudgeFtpaDecision"
+      - "maintainCaseLinks"
+      - "createCaseLink"
+      - "changeDirectionDueDate"
+      - "reinstateAppeal"
+      - "UpdateHearingAdjustments"
+      - "asyncStitchingComplete"
+      - "removeStatutoryTimeframe24Weeks"
+      - "decideFtpaApplication"
+    hearing-judge:
+      - "sendDirection"
+      - "generateDecisionAndReasons"
+      - "endAppeal"
+      - "sendDecisionAndReasons"
+      - "updateHearingRequirements"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "generateUpperTribunalBundle"
+      - "updateTribunalDecision"
+      - "updateFtpaDecision"
+      - "adaSuitabilityReview"
+      - "generateHearingBundle"
+      - "decideAnApplication"
+      - "transferOutOfAda"
+      - "residentJudgeFtpaDecision"
+      - "maintainCaseLinks"
+      - "createCaseLink"
+      - "changeDirectionDueDate"
+      - "reinstateAppeal"
+      - "UpdateHearingAdjustments"
+      - "asyncStitchingComplete"
+      - "removeStatutoryTimeframe24Weeks"
+      - "decideFtpaApplication"
+    ftpa-judge:
+      - "sendDirection"
+      - "generateDecisionAndReasons"
+      - "endAppeal"
+      - "sendDecisionAndReasons"
+      - "updateHearingRequirements"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "generateUpperTribunalBundle"
+      - "updateTribunalDecision"
+      - "updateFtpaDecision"
+      - "adaSuitabilityReview"
+      - "generateHearingBundle"
+      - "decideAnApplication"
+      - "transferOutOfAda"
+      - "residentJudgeFtpaDecision"
+      - "maintainCaseLinks"
+      - "createCaseLink"
+      - "changeDirectionDueDate"
+      - "reinstateAppeal"
+      - "UpdateHearingAdjustments"
+      - "asyncStitchingComplete"
+      - "removeStatutoryTimeframe24Weeks"
+      - "decideFtpaApplication"
+    hearing-panel-judge:
+      - "sendDirection"
+      - "generateDecisionAndReasons"
+      - "endAppeal"
+      - "sendDecisionAndReasons"
+      - "updateHearingRequirements"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "generateUpperTribunalBundle"
+      - "updateTribunalDecision"
+      - "updateFtpaDecision"
+      - "adaSuitabilityReview"
+      - "generateHearingBundle"
+      - "decideAnApplication"
+      - "transferOutOfAda"
+      - "residentJudgeFtpaDecision"
+      - "maintainCaseLinks"
+      - "createCaseLink"
+      - "changeDirectionDueDate"
+      - "reinstateAppeal"
+      - "UpdateHearingAdjustments"
+      - "asyncStitchingComplete"
+      - "removeStatutoryTimeframe24Weeks"
+      - "decideFtpaApplication"
+    challenged-access-judiciary:
+      - "sendDirection"
+      - "generateDecisionAndReasons"
+      - "endAppeal"
+      - "sendDecisionAndReasons"
+      - "updateHearingRequirements"
+      - "editAppealAfterSubmit"
+      - "editAppellantPersonalData"
+      - "generateUpperTribunalBundle"
+      - "updateTribunalDecision"
+      - "adaSuitabilityReview"
+      - "generateHearingBundle"
+      - "decideAnApplication"
+      - "transferOutOfAda"
+      - "residentJudgeFtpaDecision"
+      - "maintainCaseLinks"
+      - "createCaseLink"
+      - "changeDirectionDueDate"
+      - "reinstateAppeal"
+      - "UpdateHearingAdjustments"
+      - "asyncStitchingComplete"
+      - "removeStatutoryTimeframe24Weeks"
+      - "decideFtpaApplication"
+    caseworker-ia-homeofficebail:
+      - "submitApplication"
+      - "makeNewApplication"
+    caseworker-ia-system:
+      - "submitReasonsForAppeal"
+      - "endAppealAutomatically"
+      - "listCase"
+      - "editCaseListing"
+      - "caseListing"
+      - "cmrListing"
+      - "cmrReListing"
+      - "cmrHearingCancelled"
+      - "recordAdjournmentDetails"
+      - "requestHearingRequirementsFeature"
+      - "changeHearingCentre"
+      - "saveNotificationsToData"
+      - "saveNotificationsToDataBail"
+      - "removeStatutoryTimeframe24Weeks"
+      - "completeCaseReview"
+      - "sendLateTimelineNotice"
+    caseworker-ia-homeofficelart:
+      - "uploadHomeOfficeAppealResponse"
+      - "uploadAdditionalEvidenceHomeOffice"
+      - "uploadAddendumEvidenceHomeOffice"
+    caseworker-ia-homeofficepou:
+      - "applyForFTPARespondent"
+      - "uploadAdditionalEvidenceHomeOffice"
+      - "uploadAddendumEvidenceHomeOffice"
+      - "submitApplication"
+      - "makeNewApplication"
+    caseworker-ia-respondentofficer:
+      - "applyForFTPARespondent"
+      - "uploadAdditionalEvidenceHomeOffice"
+      - "uploadAddendumEvidenceHomeOffice"
+      - "uploadHomeOfficeAppealResponse"
+    caseworker-ia-homeofficeapc:
+      - "uploadAdditionalEvidenceHomeOffice"
+      - "uploadAddendumEvidenceHomeOffice"
+    caseworker-ia-internal:
+      - "regenerateBailSubmissionDocument"
+
+### dependency configuration
+core_case_data_api_url: ${CCD_URL:http://127.0.0.1:4452}
+document_management.url: ${DM_URL:http://127.0.0.1:4506}
+case_document_am.url: ${CASE_DOCUMENT_AM_URL:http://127.0.0.1:4455}
+
+idam:
+  baseUrl: ${OPEN_ID_IDAM_URL:http://127.0.0.1:5000}
+  s2s-auth:
+    totp_secret: ${IA_S2S_SECRET:AAAAAAAAAAAAAAAC}
+    microservice: ${IA_S2S_MICROSERVICE:ia}
+    url: ${S2S_URL:http://127.0.0.1:4502}
+  s2s-authorised:
+    services: ccd,ccd_data,ccd_gw,ccd_ps,iac
+
+role-assignment-service:
+  url: ${ROLE_ASSIGNMENT_URL:http://localhost:8991}
+
+launchDarkly:
+  sdkKey: ${LAUNCH_DARKLY_SDK_KEY:sdk-key}
+  connectionTimeout: 5000
+  socketTimeout: 5000
+
+customerServices:
+  emailAddress: ${IA_CUSTOMER_SERVICES_EMAIL:contactia@example.com}
+  telephoneNumber: ${IA_CUSTOMER_SERVICES_TELEPHONE:0300 777 7777}
+  internal:
+    telephoneNumber:
+      ada: ${IA_INTERNAL_ADA_CUSTOMER_SERVICES_TELEPHONE:0300 123 1711}
+    emailAddress:
+      ada: ${IA_INTERNAL_ADA_CUSTOMER_SERVICES_EMAIL:IAC-ADA-HW@justice.gov.uk}
+
+govCallChargesUrl: ${IA_BAIL_GOV_CALL_CHARGES_URL:Find out about call charges|https://www.gov.uk/call-charges}
+
+iaAipFrontendUrl: ${IA_AIP_FRONTEND_URL:https://localhost:3000/}
+
+appellantDaysToWait:
+  letter:
+    afterRespondentApplicationDecided:
+      inCountry: 14
+    afterSubmission: 28
+    afterManageFeeUpdate: 14
+    afterSubmitAppeal: 10
+    afterSubmitAppealWithFeeToPay: 14
+    afterSubmitAppealWithFeeToPayDetained: 28
+    tribunalDocumentToSendTimeline: 4
+    afterRemissionDecision: 14
+    afterRemissionDecisionDetained: 28
+    appealAfterTribunalDecision: 14
+
+
+### Email addresses
+hearingCentreEmailAddresses:
+  bradford: ${IA_HEARING_CENTRE_BRADFORD_EMAIL:hc-bradford-default@example.com}
+  kirklees: ${IA_HEARING_CENTRE_BRADFORD_EMAIL:hc-bradford-default@example.com}
+  manchester: ${IA_HEARING_CENTRE_MANCHESTER_EMAIL:hc-manchester-default@example.com}
+  newport: ${IA_HEARING_CENTRE_NEWPORT_EMAIL:hc-newport-default@example.com}
+  taylorHouse: ${IA_HEARING_CENTRE_TAYLOR_HOUSE_EMAIL:hc-taylorhouse-default@example.com}
+  northShields: ${IA_HEARING_CENTRE_NORTH_SHIELDS_EMAIL:hc-north-shields-default@example.com}
+  newcastle: ${IA_HEARING_CENTRE_NORTH_SHIELDS_EMAIL:hc-north-shields-default@example.com}
+  birmingham: ${IA_HEARING_CENTRE_BIRMINGHAM_EMAIL:hc-birmingham-default@example.com}
+  hattonCross: ${IA_HEARING_CENTRE_HATTON_CROSS_EMAIL:hc-hatton-cross-default@example.com}
+  glasgow: ${IA_HEARING_CENTRE_GLASGOW_EMAIL:hc-glasgow-default@example.com}
+  belfast: ${IA_HEARING_CENTRE_GLASGOW_EMAIL:hc-glasgow-default@example.com}
+  harmondsworth: ${IA_HEARING_CENTRE_HARMONDSWORTH_EMAIL:hc-harmondsworth-default@example.com}
+  hendon: ${IA_HEARING_CENTRE_HENDON_EMAIL:hc-hendon-default@example.com}
+  yarlsWood: ${IA_HEARING_CENTRE_YARLSWOOD_EMAIL:hc-yarlswood-default@example.com}
+  bradfordKeighley: ${IA_HEARING_CENTRE_BRADFORD_KEIGHLEY_EMAIL:hc-bradford-keighley-default@example.com}
+  mccMinshull: ${IA_HEARING_CENTRE_MCC_MINSHULL_EMAIL:hc-mcc-minshull-default@example.com}
+  mccCrownSquare: ${IA_HEARING_CENTRE_MCC_CROWN_SQUARE_EMAIL:hc-mcc-crown-square-default@example.com}
+  manchesterMags: ${IA_HEARING_CENTRE_MANCHESTER_MAGS_EMAIL:hc-manchester-mags-default@example.com}
+  nthTyneMags: ${IA_HEARING_CENTRE_NTH_TYNE_MAGS_EMAIL:hc-nth-tyne-mags-default@example.com}
+  leedsMags: ${IA_HEARING_CENTRE_LEEDS_MAGS_EMAIL:hc-leeds-mags-default@example.com}
+  alloaSherrif: ${IA_HEARING_CENTRE_ALLOA_SHERRIF_EMAIL:hc-alloa-sherrif-default@example.com}
+  iacNationalVirtual: ${IA_HEARING_CENTRE_VIRTUAL_REGION_EMAIL:hc-virtualregion-default@example.com}
+
+govUkHolidays:
+  url: https://www.gov.uk/
+
+ia:
+  config:
+    validator:
+      secret: ${IA_CONFIG_VALIDATOR_SECRET:}

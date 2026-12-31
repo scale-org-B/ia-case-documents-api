@@ -1,0 +1,21 @@
+docmosis.accessKey: unused
+docmosis.endpoint: unused
+
+security:
+  authorisedServices:
+    - "ia"
+
+idam:
+  s2s-authorised:
+    services: ia
+
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration
+      - org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration
+
+app:
+  cache:
+    enabled: false

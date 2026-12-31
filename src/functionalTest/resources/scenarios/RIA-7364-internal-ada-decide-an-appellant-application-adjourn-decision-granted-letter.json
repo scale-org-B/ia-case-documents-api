@@ -1,0 +1,61 @@
+{
+  "description": "RIA-7364 internal ADA application decided letter (Adjourn - Granted)",
+  "request": {
+    "uri": "/asylum/ccdAboutToSubmit",
+    "credentials": "CaseOfficer",
+    "input": {
+      "id": 73641,
+      "eventId": "decideAnApplication",
+      "state": "appealSubmitted",
+      "caseData": {
+        "template": "minimal-internal-appeal-submitted.json",
+        "replacements": {
+          "appellantInDetention": "Yes",
+          "isAcceleratedDetainedAppeal": "Yes",
+          "decideAnApplicationId": "1",
+          "makeAnApplications": [
+            {
+              "id": "1",
+              "value": {
+                "type":"Adjourn",
+                "details":"",
+                "evidence":[],
+                "applicant":"Admin Officer",
+                "date":"{$TODAY}",
+                "decision":"Granted",
+                "state":"appealSubmitted",
+                "applicantRole":"ctsc",
+                "decisionReason":"No Reason given",
+                "decisionDate":"{$TODAY}",
+                "decisionMaker": "Admin Officer"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expectation": {
+    "status": 200,
+    "errors": [],
+    "caseData": {
+      "template": "minimal-internal-appeal-submitted.json",
+      "replacements": {
+        "appellantInDetention": "Yes",
+        "notificationAttachmentDocuments": [
+          {
+            "id": "1",
+            "value": {
+              "document": {
+                "document_filename": "PA 12345 2019-Awan-appellant-letter-application-granted.PDF"
+              },
+              "description": "",
+              "dateUploaded": "{$TODAY}",
+              "tag": "internalDecideAnAppellantApplicationLetter"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
